@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace ByTIC\Hello\Modules\Frontend\Forms\Users;
 
-use ByTIC\GoogleRecaptcha\Utility\GoogleRecaptcha;
+use ByTIC\OmniCaptcha\Forms\FormHasCaptchaTrait;
 use Nip\Records\Locator\ModelLocator;
 
 /**
@@ -14,6 +14,8 @@ use Nip\Records\Locator\ModelLocator;
  */
 trait RegisterFormTrait
 {
+    use FormHasCaptchaTrait;
+
     public function init()
     {
         parent::init();
@@ -30,7 +32,7 @@ trait RegisterFormTrait
         $this->intiRegisterFormBaseFields();
         $this->initRegisterFormTosField();
         $this->initRegisterFormNewsletterField();
-        $this->initRegisterFormRecapcha();
+        $this->initOmniCaptcha();
 
         $this->addButton('save', translator()->trans('submit'));
     }
@@ -135,18 +137,6 @@ trait RegisterFormTrait
      */
     protected function initRegisterFormNewsletterField(): void
     {
-    }
-
-    /**
-     * @return void
-     */
-    protected function initRegisterFormRecapcha()
-    {
-        $siteKey = GoogleRecaptcha::getManager()->getSiteKey();
-        if (empty($siteKey)) {
-            return;
-        }
-        $this->add('g-recaptcha-response', 'recaptcha', 'recaptcha', true);
     }
 
     /**
