@@ -16,14 +16,14 @@ echo $this->Messages()->info(
                 }
             </style>
 
-            <h3 class="social-auth-title">
+            <h3 class="h6 text-center mt-4 mb-3">
                 <?= \Nip\Records\Locator\ModelLocator::get('users')->getLabel('o_auth_link.login'); ?>
             </h3>
             <?= $this->forms['login']->render(); ?>
             <br clear="all">
             <hr/>
 
-            <h3 class="social-auth-title">
+            <h3 class="h6 text-center mt-4 mb-3">
                 <?= \Nip\Records\Locator\ModelLocator::get('users')->getLabel('o_auth_link.register'); ?>
             </h3>
 

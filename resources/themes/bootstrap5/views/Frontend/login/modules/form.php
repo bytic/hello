@@ -9,18 +9,18 @@ $hidePasswordLabel = translator()->trans('hide');
 <?= $renderer->renderHidden(); ?>
 <?= $renderer->renderRow($form->getElement('email')); ?>
 <?php $passwordElement = $form->getElement('password'); ?>
-<div class="form-group row-password">
-    <div class="d-flex justify-content-end mb-1">
-        <a href="<?= $this->Url()->assemble('frontend.recover', $this->authenticationVariables); ?>" class="btn btn-link btn-sm p-0">
+<div class="row-password mt-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-1">
+        <?= $renderer->renderLabel($passwordElement); ?>
+        <a href="<?= $this->Url()->assemble('frontend.recover', $this->authenticationVariables); ?>" class="small">
             <?= \Nip\Records\Locator\ModelLocator::get('users')->getLabel('recoverPassword.question'); ?>
         </a>
     </div>
-    <?= $renderer->renderLabel($passwordElement); ?>
-    <div class="login-password-field">
+    <div class="input-group login-password-field">
         <?= $renderer->renderElement($passwordElement); ?>
         <button
                 type="button"
-                class="btn btn-outline-secondary btn-password-toggle"
+                class="btn btn-outline-secondary shadow-none fs-6"
                 data-password-toggle="true"
                 aria-label="<?= $showPasswordLabel; ?>"
                 aria-pressed="false">
@@ -29,15 +29,12 @@ $hidePasswordLabel = translator()->trans('hide');
         </button>
     </div>
 </div>
-<div class="form-group">
-    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-        <a href="<?= $this->Url()->assemble('frontend.register', $this->authenticationVariables); ?>" class="btn btn-link p-0">
-            <?= \Nip\Records\Locator\ModelLocator::get('users')->getLabel('register'); ?>
-        </a>
-        <?php $buttons = $form->getButtons(); ?>
-        <?php foreach ($buttons as $button) { ?>
-            <?= $button->render() . "\n"; ?>
-        <?php } ?>
-    </div>
+<div class="d-grid gap-4 mt-5 text-center">
+    <?php foreach ($form->getButtons() as $button) { ?>
+        <?= $button->render(); ?>
+    <?php } ?>
+    <a class="small" href="<?= $this->Url()->assemble('frontend.register', $this->authenticationVariables); ?>">
+        <?= \Nip\Records\Locator\ModelLocator::get('users')->getLabel('register'); ?>
+    </a>
 </div>
 <?= $renderer->closeTag(); ?>
