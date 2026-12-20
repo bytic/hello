@@ -19,9 +19,9 @@ class Scopes extends \Nip\Records\RecordManager implements ScopeRepositoryInterf
      *
      * @return ScopeEntityInterface
      */
-    public function getScopeEntityByIdentifier($identifier)
+    public function getScopeEntityByIdentifier($identifier): ?ScopeEntityInterface
     {
-        return $this->findOne($identifier);
+        return $this->findOne($identifier) ?: null;
     }
 
     /**
@@ -39,8 +39,9 @@ class Scopes extends \Nip\Records\RecordManager implements ScopeRepositoryInterf
         array $scopes,
         $grantType,
         ClientEntityInterface $clientEntity,
-        $userIdentifier = null
-    ) {
+        $userIdentifier = null,
+        ?string $authCodeId = null
+    ): array {
         // TODO: Implement finalizeScopes() method.
         return [];
     }

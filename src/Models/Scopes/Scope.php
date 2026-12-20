@@ -16,7 +16,7 @@ class Scope extends \Nip\Records\Record implements ScopeEntityInterface
     /**
      * @return string
      */
-    public function getIdentifier()
+    public function getIdentifier(): string
     {
         return $this->getPropertyRaw('identifier');
     }

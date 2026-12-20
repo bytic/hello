@@ -3,6 +3,7 @@
 namespace ByTIC\Hello\Tests\Oauth\ServiceProvider\Traits;
 
 use ByTIC\Hello\HelloServiceProvider;
+use ByTIC\Hello\Models\Clients\Clients;
 use ByTIC\Hello\Tests\AbstractTest;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
@@ -18,6 +19,18 @@ use Nip\Records\RecordManager;
  */
 class RepositoriesTraitTest extends AbstractTest
 {
+    public function testUsesExistingClientRepository(): void
+    {
+        $container = new Container();
+        $clients = new Clients();
+        $container->set(Clients::class, $clients);
+        $provider = new HelloServiceProvider();
+        $provider->setContainer($container);
+        $provider->registerRepositories();
+
+        self::assertSame($clients, $container->get(ClientRepositoryInterface::class));
+    }
+
     public function testRegisterRepositories()
     {
         $container = new Container();

@@ -37,7 +37,7 @@ class ClientRedirectUriTest extends AbstractTest
     {
         $client = new Client();
         // simulate persisted CSV/newline formats
-        $client->setDataValue('redirect_uri', 'https://a.test/cb, https://b.test/cb  https://c.test/cb');
+        $client->writeData(['redirect_uri' => 'https://a.test/cb, https://b.test/cb  https://c.test/cb']);
         $value = $client->getRedirectUri();
         self::assertIsArray($value);
         self::assertSame([
@@ -47,7 +47,7 @@ class ClientRedirectUriTest extends AbstractTest
         ], $value);
 
         $client2 = new Client();
-        $client2->setDataValue('redirect_uri', "[\"https:\\/\\/a.test\\/cb\", \"https:\\/\\/b.test\\/cb\"]");
+        $client2->writeData(['redirect_uri' => "[\"https:\\/\\/a.test\\/cb\", \"https:\\/\\/b.test\\/cb\"]"]);
         $value2 = $client2->getRedirectUri();
         self::assertIsArray($value2);
         self::assertSame([

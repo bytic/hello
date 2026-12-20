@@ -9,7 +9,6 @@ use ByTIC\Hello\Models\AbstractBase\Behaviours\HasRedirectUri\HasRedirectUriReco
 use ByTIC\Hello\Models\AbstractBase\Behaviours\HasRevoked\HasRevokedRecordTrait;
 use ByTIC\Hello\Models\AbstractToken\AbstractToken;
 use League\OAuth2\Server\Entities\Traits\EntityTrait;
-use League\OAuth2\Server\Entities\Traits\AuthCodeTrait;
 use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
 
 /**
@@ -18,11 +17,8 @@ use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
  */
 class AuthCode extends AbstractToken implements AuthCodeEntityInterface
 {
-    use AuthCodeTrait, HasRedirectUriRecordTrait {
-        HasRedirectUriRecordTrait::getRedirectUri insteadof AuthCodeTrait;
-        HasRedirectUriRecordTrait::setRedirectUri insteadof AuthCodeTrait;
-    }
     use EntityTrait;
+    use HasRedirectUriRecordTrait;
     use HasRevokedRecordTrait;
     use TimestampableTrait;
 
@@ -35,6 +31,17 @@ class AuthCode extends AbstractToken implements AuthCodeEntityInterface
      * @var string
      */
     static protected $updateTimestamps = [];
+
+    public function getRedirectUri(): ?string
+    {
+        // An authorization code binds one exact URI, which may itself contain commas.
+        return $this->getRawRedirectUri();
+    }
+
+    public function setRedirectUri($uri): void
+    {
+        $this->storeRedirectUri($uri);
+    }
 
     /**
      * Get the attributes that have been changed since last sync.

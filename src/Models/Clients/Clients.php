@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ByTIC\Hello\Models\Clients;
 
 use ByTIC\Hello\Clients\Actions\FindClientByRedirect;
+use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use Nip\Records\Collections\Collection;
 
@@ -23,7 +24,7 @@ class Clients extends \Nip\Records\RecordManager implements ClientRepositoryInte
     /**
      * {@inheritdoc}
      */
-    public function getClientEntity($clientIdentifier)
+    public function getClientEntity($clientIdentifier): ?ClientEntityInterface
     {
         $client = $this->findOneByIdentifier($clientIdentifier);
 
@@ -34,7 +35,7 @@ class Clients extends \Nip\Records\RecordManager implements ClientRepositoryInte
 //        if ($mustValidateSecret && !$client->validateSecret($clientSecret)) {
 //            return;
 //        }
-        return $client;
+        return $client ?: null;
     }
 
     public function findByRedirect(string $uri)
@@ -54,7 +55,7 @@ class Clients extends \Nip\Records\RecordManager implements ClientRepositoryInte
      * @inheritDoc
      * @TODO add some validation logic
      */
-    public function validateClient($clientIdentifier, $clientSecret, $grantType)
+    public function validateClient($clientIdentifier, $clientSecret, $grantType): bool
     {
         return true;
     }

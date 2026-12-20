@@ -5,19 +5,29 @@ declare(strict_types=1);
 namespace ByTIC\Hello\Models\AbstractBase\Behaviours\HasRedirectUri;
 
 /**
- * @property string|string[] $redirect_uri
+ * @property string|string[]|null $redirect_uri
  */
 trait HasRedirectUriRecordTrait
 {
+    protected function getRawRedirectUri(): string|array|null
+    {
+        return $this->getPropertyRaw('redirect_uri');
+    }
+
+    protected function storeRedirectUri(?string $uri): void
+    {
+        $this->setPropertyValue('redirect_uri', $uri);
+    }
+
     /**
      * Return the registered redirect URI(s).
      * If multiple URIs are stored as a delimited string or JSON, this returns an array as supported by league/oauth2-server.
      *
      * @return string|string[]
      */
-    public function getRedirectUri()
+    public function getRedirectUri(): string|array
     {
-        $raw = $this->getPropertyRaw('redirect_uri');
+        $raw = $this->getRawRedirectUri();
         if ($raw === null) {
             return '';
         }
@@ -51,7 +61,7 @@ trait HasRedirectUriRecordTrait
         if (\is_array($redirect)) {
             $redirect = implode(',', $this->normalizeRedirectUrisArray($redirect));
         }
-        $this->setPropertyValue('redirect_uri', $redirect);
+        $this->storeRedirectUri($redirect);
         // Also keep the in-memory entity property consistent (league's ClientTrait uses $redirectUri)
         $this->redirectUri = $this->getRedirectUri();
         return $this;

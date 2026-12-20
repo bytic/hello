@@ -8,7 +8,8 @@ use ByTIC\Hello\Models\Clients\PersonalAccess\ClientsManager;
 use ByTIC\Hello\Tests\AbstractTest;
 use ByTIC\Hello\Utility\ClientsHelper;
 use ByTIC\Hello\Utility\ModelsHelper;
-use Nip\Collections\Collection;
+use Nip\Database\Query\Select;
+use Nip\Records\Collections\Collection;
 
 /**
  * Class ClientsManagerTest
@@ -36,9 +37,7 @@ class ClientsManagerTest extends AbstractTest
         $client = new Client();
 
         $clientsManager = \Mockery::mock(Clients::class)->makePartial();
-        $clientsManager->shouldReceive('findByRedirect')
-            ->with(ClientsHelper::PERSONAL_ACCESS_REDIRECT_URI)
-            ->andReturn(new Collection([$client]));
+        $this->expectRedirectLookup($clientsManager, new Collection([$client]));
         ModelsHelper::useClientsManager($clientsManager);
 
         $getClient = ClientsManager::get();
@@ -51,9 +50,7 @@ class ClientsManagerTest extends AbstractTest
         $clientsManager = \Mockery::mock(Clients::class)->makePartial();
         $clientsManager->shouldReceive('getPrimaryKey')->andReturn('id');
         $clientsManager->shouldReceive('getModel')->andReturn(Client::class);
-        $clientsManager->shouldReceive('findByRedirect')
-            ->with(ClientsHelper::PERSONAL_ACCESS_REDIRECT_URI)
-            ->andReturn(new Collection());
+        $this->expectRedirectLookup($clientsManager, new Collection());
         $clientsManager->shouldReceive('save');
 
         ModelsHelper::useClientsManager($clientsManager);
@@ -66,8 +63,8 @@ class ClientsManagerTest extends AbstractTest
 
     /**
      * @param null|string $name
-     * @dataProvider createDataProvider
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("createDataProvider")]
     public function testCreate($nameIn, $nameOut)
     {
         $clientsManager = \Mockery::mock(Clients::class)->makePartial();
@@ -88,13 +85,22 @@ class ClientsManagerTest extends AbstractTest
     /**
      * @return array
      */
-    public function createDataProvider()
+    public static function createDataProvider()
     {
         return [
             [null, 'Personal Access Client'],
             ['', 'Personal Access Client'],
             ['test1', 'test1'],
         ];
+    }
+
+    private function expectRedirectLookup(Clients $clients, Collection $results): void
+    {
+        $query = new Select();
+        $clients->shouldReceive('paramsToQuery')->once()->with([
+            'where' => [['`redirect_uri` LIKE ?', '%' . ClientsHelper::PERSONAL_ACCESS_REDIRECT_URI . '%']],
+        ])->andReturn($query);
+        $clients->shouldReceive('findByQuery')->once()->with($query)->andReturn($results);
     }
 
     public function setUp(): void

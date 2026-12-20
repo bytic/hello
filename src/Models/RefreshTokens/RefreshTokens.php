@@ -26,7 +26,7 @@ class RefreshTokens extends \Nip\Records\RecordManager implements RefreshTokenRe
      *
      * @return RefreshTokenEntityInterface
      */
-    public function getNewRefreshToken()
+    public function getNewRefreshToken(): ?RefreshTokenEntityInterface
     {
         return $this->getNew();
     }
@@ -37,7 +37,7 @@ class RefreshTokens extends \Nip\Records\RecordManager implements RefreshTokenRe
      * @param RefreshTokenEntityInterface $refreshTokenEntity
      * @throws UniqueTokenIdentifierConstraintViolationException
      */
-    public function persistNewRefreshToken(RefreshTokenEntityInterface $refreshTokenEntity)
+    public function persistNewRefreshToken(RefreshTokenEntityInterface $refreshTokenEntity): void
     {
         $refreshTokenEntity->save();
     }
@@ -47,7 +47,7 @@ class RefreshTokens extends \Nip\Records\RecordManager implements RefreshTokenRe
      *
      * @param string $tokenId
      */
-    public function revokeRefreshToken($tokenId)
+    public function revokeRefreshToken($tokenId): void
     {
         $record = $this->findByIdentifierOrFail($tokenId);
         $record->setRevoked(false);
@@ -61,7 +61,7 @@ class RefreshTokens extends \Nip\Records\RecordManager implements RefreshTokenRe
      *
      * @return bool Return true if this token has been revoked
      */
-    public function isRefreshTokenRevoked($tokenId)
+    public function isRefreshTokenRevoked($tokenId): bool
     {
         $code = $this->findByIdentifierOrFail($tokenId);
         return $code->isRevoked();

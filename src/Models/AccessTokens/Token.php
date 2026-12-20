@@ -8,7 +8,6 @@ use ByTIC\Hello\Models\AbstractToken\AbstractToken;
 use ByTIC\Hello\Utility\ModelsHelper;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\Traits\AccessTokenTrait;
-use League\OAuth2\Server\Entities\Traits\EntityTrait;
 
 /**
  * Class Token
@@ -18,20 +17,20 @@ use League\OAuth2\Server\Entities\Traits\EntityTrait;
  */
 class Token extends AbstractToken implements AccessTokenEntityInterface
 {
-    use EntityTrait {
-        setIdentifier as setIdentifierTrait;
-    }
     use AccessTokenTrait;
 
     /**
      * @inheritDoc
      */
-    public function setIdentifier($identifier)
+    public function getIdentifier(): string
     {
-        $this->setPropertyValue('identifier', $identifier);
-        $this->setIdentifierTrait($identifier);
+        return (string) $this->getAttribute('identifier');
     }
 
+    public function setIdentifier($identifier): void
+    {
+        $this->setPropertyValue('identifier', (string) $identifier);
+    }
 
     /**
      * @param $scopes

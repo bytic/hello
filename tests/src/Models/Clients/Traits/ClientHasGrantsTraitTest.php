@@ -64,10 +64,10 @@ class ClientHasGrantsTraitTest extends AbstractTest
     }
 
     /**
-     * @dataProvider dataInitFromDB()
      * @param $grantDb
      * @param $grantArray
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider("dataInitFromDB")]
     public function testInitFromDB($grantDb, $grantArray)
     {
         $client = new Client();

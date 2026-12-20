@@ -18,8 +18,7 @@ class TokenFactoryTest extends AbstractTest
     public function testMake()
     {
         $server = m::mock(AuthorizationServer::class)->makePartial();
-        $server->shouldReceive('respondToAccessTokenRequest')->andReturn($response = m::mock());
-        $response->shouldReceive('getBody->__toString')->andReturn(json_encode([
+        $server->shouldReceive('respondToAccessTokenRequest')->andReturn(new \Laminas\Diactoros\Response\JsonResponse([
             'access_token' => 'foo.john.doe',
         ]));
 

@@ -26,13 +26,23 @@ class TokenTest extends AbstractTest
         $tokens->shouldReceive('getModel')->andReturn(Token::class);
 
         $token = $tokens->getNew();
-        self::assertNull($token->getIdentifier());
+        self::assertSame('', $token->getIdentifier());
 
         $token->setIdentifier(99);
-        self::assertSame(99, $token->getIdentifier());
+        self::assertSame('99', $token->getIdentifier());
 
         $data = $tokens->getQueryModelData($token);
         self::assertArrayHasKey('identifier', $data);
+    }
+
+    public function testNullableUserIdentifier(): void
+    {
+        $token = new Token();
+        $token->setUserIdentifier('42');
+        $token->setUserIdentifier(null);
+
+        self::assertNull($token->getUserIdentifier());
+        self::assertNull($token->getAttribute('user_id'));
     }
 
     public function test_setUserIdentifier_property()
@@ -40,7 +50,7 @@ class TokenTest extends AbstractTest
         $token = new Token();
         $token->user_id = 3;
 
-        self::assertSame(3, $token->getUserIdentifier());
+        self::assertSame('3', $token->getUserIdentifier());
         self::assertSame(3, $token->getAttribute('user_id'));
     }
 
@@ -49,7 +59,7 @@ class TokenTest extends AbstractTest
         $token = new Token();
         $token->writeData(['user_id' => 3]);
 
-        self::assertSame(3, $token->getUserIdentifier());
+        self::assertSame('3', $token->getUserIdentifier());
         self::assertSame(3, $token->getAttribute('user_id'));
     }
 
@@ -79,6 +89,7 @@ class TokenTest extends AbstractTest
         $tokens->shouldReceive('getModel')->andReturn(Token::class);
 
         $clients = \Mockery::mock(Clients::class)->makePartial();
+        $clients->shouldReceive('getClassName')->andReturn(Clients::class);
         $clients->shouldReceive('findByField')->withArgs([
             'identifier',
             '999999'

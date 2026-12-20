@@ -22,7 +22,13 @@ namespace ByTIC\Hello\Tests\Utility {
 
         public static function testGenerateKeys()
         {
-            CryptHelper::generateKeys();
+            self::assertTrue(CryptHelper::generateKeys());
+            $private = CryptHelper::makeCryptKey('private');
+            $public = CryptHelper::makeCryptKey('public');
+            self::assertSame(
+                openssl_pkey_get_details(openssl_pkey_get_private($private->getKeyContents()))['key'],
+                openssl_pkey_get_details(openssl_pkey_get_public($public->getKeyContents()))['key']
+            );
 
             $files = ['oauth-private.key', 'oauth-public.key'];
             foreach ($files as $file) {
@@ -31,7 +37,7 @@ namespace ByTIC\Hello\Tests\Utility {
 
                 $content = file_get_contents($path);
                 self::assertStringStartsWith('-----BEGIN', $content);
-                self::assertStringEndsWith('KEY-----', $content);
+                self::assertStringEndsWith('KEY-----', trim($content));
 
                 self::assertGreaterThan(100, filesize($path), "output file [{$file}] should be at least 100bytes");
                 unlink($path);

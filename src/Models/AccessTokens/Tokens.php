@@ -32,7 +32,7 @@ class Tokens extends AbstractTokens implements AccessTokenRepositoryInterface
      *
      * @return AccessTokenEntityInterface|Token
      */
-    public function getNewToken(ClientEntityInterface $clientEntity, array $scopes, $userIdentifier = null)
+    public function getNewToken(ClientEntityInterface $clientEntity, array $scopes, $userIdentifier = null): AccessTokenEntityInterface
     {
         $token = $this->getNew();
         $token->populateFromClient($clientEntity);
@@ -48,7 +48,7 @@ class Tokens extends AbstractTokens implements AccessTokenRepositoryInterface
      *
      * @throws UniqueTokenIdentifierConstraintViolationException
      */
-    public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity)
+    public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
     {
         $accessTokenEntity->save();
     }
@@ -58,7 +58,7 @@ class Tokens extends AbstractTokens implements AccessTokenRepositoryInterface
      *
      * @param string $tokenId
      */
-    public function revokeAccessToken($tokenId)
+    public function revokeAccessToken($tokenId): void
     {
         $token = $this->getByIdentifier($tokenId);
         if (!($token instanceof Token)) {
@@ -75,7 +75,7 @@ class Tokens extends AbstractTokens implements AccessTokenRepositoryInterface
      *
      * @return bool Return true if this token has been revoked
      */
-    public function isAccessTokenRevoked($tokenId)
+    public function isAccessTokenRevoked($tokenId): bool
     {
         $token = $this->getByIdentifier($tokenId);
         if ($token instanceof TokenInterface) {

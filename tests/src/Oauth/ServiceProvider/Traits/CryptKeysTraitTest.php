@@ -16,10 +16,11 @@ class CryptKeysTraitTest extends AbstractTest
 {
     public function testCanUseCryptoKeysFromConfig()
     {
-        $config = m::mock(ConfigHelper::class)->makePartial();
-        $config->shouldReceive('get')
-//            ->with('private_key', null)
-            ->andReturn('-----BEGIN RSA PRIVATE KEY-----\nconfig\n-----END RSA PRIVATE KEY-----');
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+        openssl_pkey_export($key, $pem);
+        $config = m::mock(\Nip\Config\Config::class);
+        $config->shouldReceive('get')->with('hello.private_key', null)
+            ->andReturn(str_replace("\n", '\n', $pem));
 
         $provider = new HelloServiceProvider();
         $provider->setContainer(new Container());
@@ -31,9 +32,6 @@ class CryptKeysTraitTest extends AbstractTest
             return $this->makeCryptKey('private');
         })->call($provider);
 
-        static::assertSame(
-            "-----BEGIN RSA PRIVATE KEY-----\nconfig\n-----END RSA PRIVATE KEY-----",
-            file_get_contents($cryptKey->getKeyPath())
-        );
+        self::assertSame($pem, $cryptKey->getKeyContents());
     }
 }

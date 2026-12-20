@@ -16,6 +16,8 @@ abstract class AbstractTest extends TestCase
     {
         parent::tearDown();
         ModelLocator::instance()->getModelRegistry()->clear();
+        \ByTIC\Hello\Utility\ModelsHelper::reset();
+        \ByTIC\Hello\Utility\ConfigHelper::setConfig(null);
         m::close();
     }
 }

@@ -85,7 +85,7 @@ class ModelsHelper
      * @param $alias
      * @return \Nip\Records\AbstractModels\RecordManager
      */
-    protected static function getRepository($alias)
+    public static function getRepository($alias)
     {
         if (!isset(static::$resolved[$alias])) {
             static::$resolved[$alias] = static::generateRepository($alias);

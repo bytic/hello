@@ -17,7 +17,6 @@ trait HasOauthClientRecordTrait
     public function populateFromClient(ClientEntityInterface $clientEntity)
     {
         $this->setClient($clientEntity);
-        $this->client_id = $clientEntity->getIdentifier();
     }
 
     /**
@@ -25,7 +24,7 @@ trait HasOauthClientRecordTrait
      */
     public function getClient(): ClientEntityInterface
     {
-        $client = $this->client;
+        $client = $this->client ?? null;
         if ($client instanceof ClientEntityInterface) {
             return $client;
         }
@@ -37,7 +36,7 @@ trait HasOauthClientRecordTrait
 
     public function setClientId(?string $clientId): void
     {
-        $this->client_id = $clientId;
+        $this->setPropertyValue('client_id', $clientId);
         $client = $this->getClientRecord();
         if ($client) {
             $this->setClient($client);
@@ -49,9 +48,9 @@ trait HasOauthClientRecordTrait
      *
      * @param ClientEntityInterface $client
      */
-    public function setClient(ClientEntityInterface $client)
+    public function setClient(ClientEntityInterface $client): void
     {
-        $this->client_id = $client->id;
+        $this->setPropertyValue('client_id', $client->getIdentifier());
         $this->getRelation('ClientRecord')->setResults($client);
         $this->client = $client;
     }

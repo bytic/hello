@@ -20,9 +20,9 @@ trait HasOauthUserRecordTrait
     /**
      * @param int|string|null $identifier
      */
-    public function setUserIdentifier($identifier)
+    public function setUserIdentifier($identifier): void
     {
-        $this->userIdentifier = $identifier;
-        $this->setPropertyValue('user_id', $this->getUserIdentifier());
+        $this->userIdentifier = $identifier === null ? null : (string) $identifier;
+        $this->setPropertyValue('user_id', $identifier);
     }
 }

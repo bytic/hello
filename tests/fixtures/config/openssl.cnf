@@ -1,0 +1,2 @@
+RANDFILE = $ENV::RANDFILE
+default_bits = 2048

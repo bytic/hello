@@ -15,7 +15,11 @@ define('PROJECT_BASE_PATH', __DIR__ . '/..');
 define('TEST_BASE_PATH', __DIR__ . DIRECTORY_SEPARATOR . 'src');
 define('TEST_FIXTURE_PATH', __DIR__ . DIRECTORY_SEPARATOR . 'fixtures');
 
-$container =new Container();
+// Use PHPUnit's writable random-state file instead of phpseclib's $HOME/.rnd.
+$rsa = class_exists(\phpseclib4\Crypt\RSA::class) ? \phpseclib4\Crypt\RSA::class : \phpseclib3\Crypt\RSA::class;
+$rsa::setOpenSSLConfigPath(TEST_FIXTURE_PATH . '/config/openssl.cnf');
+
+$container = new Container();
 Container::setInstance($container);
 
 $container->set('inflector', new Inflector());

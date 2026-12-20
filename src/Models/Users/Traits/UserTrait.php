@@ -27,7 +27,7 @@ trait UserTrait
     /**
      * @return string
      */
-    public function getIdentifier()
+    public function getIdentifier(): string
     {
         if (empty($this->identifier)) {
             $this->initIdentifier();

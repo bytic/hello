@@ -41,7 +41,7 @@ class TokenFactory
      * @param \League\OAuth2\Server\AuthorizationServer $server
      * @param $client
      */
-    public function __construct(AuthorizationServer $server = null, $client = null, \Lcobucci\JWT\Parser $jwt = null)
+    public function __construct(?AuthorizationServer $server = null, $client = null, ?\Lcobucci\JWT\Parser $jwt = null)
     {
         $this->server = $server ? $server : Container::getInstance()->get(AuthorizationServer::class);
         $this->client = $client ? $client : ClientsManager::get();

@@ -39,7 +39,7 @@ class AuthCodes extends AbstractTokens implements AuthCodeRepositoryInterface
      * @param AuthCodeEntityInterface|AuthCode $authCodeEntity
      * @throws UniqueTokenIdentifierConstraintViolationException
      */
-    public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity)
+    public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity): void
     {
         $authCodeEntity->save();
     }
@@ -49,7 +49,7 @@ class AuthCodes extends AbstractTokens implements AuthCodeRepositoryInterface
      *
      * @param string $codeId
      */
-    public function revokeAuthCode($codeId)
+    public function revokeAuthCode($codeId): void
     {
         $code = $this->findByIdentifierOrFail($codeId);
         $code->setRevoked(false);
@@ -63,7 +63,7 @@ class AuthCodes extends AbstractTokens implements AuthCodeRepositoryInterface
      *
      * @return bool Return true if this code has been revoked
      */
-    public function isAuthCodeRevoked($codeId)
+    public function isAuthCodeRevoked($codeId): bool
     {
         $code = $this->findByIdentifierOrFail($codeId);
         return $code->isRevoked();

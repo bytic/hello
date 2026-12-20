@@ -27,7 +27,7 @@ trait HasOauthClientRecordsTrait
         $this->belongsTo(
             'ClientRecord',
             [
-                'class' => get_class(ModelsHelper::clients()),
+                'class' => ModelsHelper::clients()->getClassName(),
                 'fk' => 'client_id',
                 'withPK' => 'identifier',
             ],

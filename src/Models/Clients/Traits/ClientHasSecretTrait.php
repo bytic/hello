@@ -16,7 +16,7 @@ trait ClientHasSecretTrait
      */
     public function validateSecret(string $secret): bool
     {
-        return $this->secret === $secret;
+        return $this->getSecret() === $secret;
     }
 
     /**
@@ -24,7 +24,7 @@ trait ClientHasSecretTrait
      */
     public function setSecret(string $secret)
     {
-        $this->secret = $secret;
+        $this->setAttribute('secret', $secret);
     }
 
     /**
@@ -32,6 +32,6 @@ trait ClientHasSecretTrait
      */
     public function getSecret(): string
     {
-        return $this->secret;
+        return $this->getAttribute('secret');
     }
 }

@@ -1,36 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/13.5/phpunit.xsd"
          backupGlobals="false"
-         backupStaticAttributes="false"
          beStrictAboutTestsThatDoNotTestAnything="false"
          bootstrap="tests/bootstrap.php"
          colors="true"
-         convertErrorsToExceptions="true"
-         convertNoticesToExceptions="true"
-         convertWarningsToExceptions="true"
-         processIsolation="false" stopOnFailure="false"
+         processIsolation="false"
+         stopOnFailure="false"
          failOnRisky="true"
          failOnWarning="true"
          stopOnError="false"
-         verbose="true">
-  <coverage processUncoveredFiles="true">
-    <include>
-      <directory suffix=".php">./src/</directory>
-    </include>
-
-    <exclude>
-      <directory>./src/locale/data</directory>
-    </exclude>
-  </coverage>
-
+         backupStaticProperties="false">
   <testsuites>
     <testsuite name="Test Suite">
-      <directory suffix=".php">./tests/</directory>
+      <directory suffix="Test.php">./tests/src/</directory>
+      <exclude>./tests/src/AbstractTest.php</exclude>
     </testsuite>
   </testsuites>
-
   <php>
+    <env name="RANDFILE" value=".rnd"/>
     <ini name="error_reporting" value="-1"/>
     <ini name="intl.default_locale" value="en"/>
     <ini name="intl.error_level" value="0"/>
@@ -40,4 +28,12 @@
         <env name="REDIS_PORT" value="6379" />
         -->
   </php>
+  <source>
+    <include>
+      <directory suffix=".php">./src/</directory>
+    </include>
+    <exclude>
+      <directory>./src/locale/data</directory>
+    </exclude>
+  </source>
 </phpunit>

@@ -3,7 +3,8 @@
 namespace ByTIC\Hello\Utility;
 
 use League\OAuth2\Server\CryptKey;
-use phpseclib\Crypt\RSA;
+use phpseclib3\Crypt\RSA as RSA3;
+use phpseclib4\Crypt\RSA as RSA4;
 
 /**
  * Class Helper
@@ -62,16 +63,13 @@ class CryptHelper
         $privateKeyPath = $basePath ? $basePath . DIRECTORY_SEPARATOR . $privateKeyName : static::keyPath($privateKeyName);
         $publicKeyPath = $basePath ? $basePath . DIRECTORY_SEPARATOR . $publicKeyName : static::keyPath($publicKeyName);
 
-        $rsa = new RSA();
-        $keys = $rsa->createKey(2048, false);
+        $privateKey = class_exists(RSA4::class) ? RSA4::createKey(2048) : RSA3::createKey(2048);
+        $publicKey = $privateKey->getPublicKey();
 
-        file_put_contents($privateKeyPath, $keys['privatekey']);
-        file_put_contents($publicKeyPath, $keys['publickey']);
-
-        $result = chmod($privateKeyPath, 0600);
-        $result = $result && chmod($publicKeyPath, 0600);
-
-        return $result;
+        return file_put_contents($privateKeyPath, $privateKey->toString('PKCS8')) !== false
+            && chmod($privateKeyPath, 0600)
+            && file_put_contents($publicKeyPath, $publicKey->toString('PKCS8')) !== false
+            && chmod($publicKeyPath, 0600);
     }
 
     /**

@@ -14,7 +14,13 @@ trait RepositoriesTrait
     {
         $repositories = ModelsHelper::repositories();
         foreach ($repositories as $interface => $class) {
-            $this->getContainer()->alias($class, $interface);
+            if ($class === null) {
+                continue;
+            }
+            $container = $this->getContainer();
+            $container->share($interface, static fn () => $container->has($class)
+                ? $container->get($class)
+                : ModelsHelper::getRepository($interface));
         }
     }
 

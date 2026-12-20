@@ -34,8 +34,8 @@ class Users extends \Nip\Records\RecordManager implements UserRepositoryInterfac
         $password,
         $grantType,
         ClientEntityInterface $clientEntity
-    ) {
-        // TODO: Implement getUserEntityByUserCredentials() method.
+    ): ?UserEntityInterface {
+        return null;
     }
 
     /** @noinspection PhpMissingParentCallCommonInspection
