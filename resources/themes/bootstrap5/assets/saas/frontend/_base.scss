@@ -1,18 +1,64 @@
 
+$login-password-toggle-space: 5.5rem;
+$login-bg-gradient-start: #eaf2ff;
+$login-bg-gradient-middle: #f8fafc;
+$login-bg-gradient-end: #eef2ff;
+
 body {
-  color: #565A5C;
-  background-color: #0747A6;
+  color: #4b5563;
+  background: linear-gradient(145deg, $login-bg-gradient-start 0%, $login-bg-gradient-middle 45%, $login-bg-gradient-end 100%);
+  min-height: 100vh;
 }
 
 .social-auth-title {
   text-align: center;
-  color: #97A0AF;
+  color: #64748b;
   text-transform: uppercase;
-  font-size: 12px;
+  font-size: 11px;
+  letter-spacing: .08em;
   line-height: 20px;
-  margin-top: 40px;
+  margin-top: 32px;
+}
+
+form.user-login .message-error {
+  display: none;
 }
 
 #auth-form-container .panel-body {
-  padding: 40px;
+  padding: 32px;
+}
+
+.login-auth-card {
+  border-radius: 16px;
+}
+
+.login-auth-card .card-body {
+  padding: 2rem;
+}
+
+.login-password-field {
+  position: relative;
+}
+
+.login-password-field input[type="password"],
+.login-password-field input[type="text"] {
+  padding-right: $login-password-toggle-space;
+}
+
+.btn-password-toggle {
+  position: absolute;
+  right: .5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: .75rem;
+  line-height: 1.1;
+  padding: .3rem .6rem;
+}
+
+.user-login .btn-link {
+  text-decoration: none;
+}
+
+.user-login .btn-link:hover {
+  text-decoration: underline;
 }
