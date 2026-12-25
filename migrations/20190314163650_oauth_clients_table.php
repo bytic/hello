@@ -36,14 +36,14 @@ class OauthClientsTable extends AbstractMigration
      */
     public function change()
     {
-        $table = $this->table('oauth_clients');
+        $table = $this->table('oauth_clients', ['signed' => true]);
         $table
             ->addColumn('identifier', 'string', ['limit' => 255])
             ->addColumn('name', 'string', [])
             ->addColumn('secret', 'string', ['limit' => 100])
             ->addColumn('redirect_uri', 'string', [])
             ->addColumn('grant_types', 'enum', [
-                'values' => ['authorization_code', 'personal_access', 'password', 'password']
+                'values' => ['authorization_code', 'personal_access', 'password']
             ])
             ->addColumn('created', 'datetime')
             ->addColumn('updated', 'datetime', ['null' => true])

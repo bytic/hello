@@ -53,7 +53,7 @@ trait UserTrait
         $token = $this->token();
         $token->setPrivateKey(app('hello.keys.private'));
         $this->access_token = $token->getIdentifier();
-        $this->access_jwt = $token->__toString();
+        $this->access_jwt = method_exists($token, 'toString') ? $token->toString() : (string) $token;
     }
 
     protected function initIdentifier()

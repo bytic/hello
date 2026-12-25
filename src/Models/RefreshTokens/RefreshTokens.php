@@ -17,6 +17,7 @@ use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
  */
 class RefreshTokens extends \Nip\Records\RecordManager implements RefreshTokenRepositoryInterface
 {
+    use \ByTIC\Hello\Models\AbstractBase\Behaviours\HasRevoked\HasRevokedRecordsTrait;
     use HasIdentifierRecordsTrait;
 
     public const TABLE = 'oauth_refresh_tokens';
@@ -39,7 +40,8 @@ class RefreshTokens extends \Nip\Records\RecordManager implements RefreshTokenRe
      */
     public function persistNewRefreshToken(RefreshTokenEntityInterface $refreshTokenEntity): void
     {
-        $refreshTokenEntity->save();
+        $refreshTokenEntity->created = date('Y-m-d H:i:s');
+        $refreshTokenEntity->insert();
     }
 
     /**
@@ -50,7 +52,7 @@ class RefreshTokens extends \Nip\Records\RecordManager implements RefreshTokenRe
     public function revokeRefreshToken($tokenId): void
     {
         $record = $this->findByIdentifierOrFail($tokenId);
-        $record->setRevoked(false);
+        $record->setRevoked(true);
         $record->save();
     }
 
@@ -63,8 +65,8 @@ class RefreshTokens extends \Nip\Records\RecordManager implements RefreshTokenRe
      */
     public function isRefreshTokenRevoked($tokenId): bool
     {
-        $code = $this->findByIdentifierOrFail($tokenId);
-        return $code->isRevoked();
+        $token = $this->findOneByField('identifier', $tokenId);
+        return !$token || $token->isRevoked();
     }
 
     /** @noinspection PhpMissingParentCallCommonInspection

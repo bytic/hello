@@ -50,7 +50,10 @@ class Tokens extends AbstractTokens implements AccessTokenRepositoryInterface
      */
     public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
     {
-        $accessTokenEntity->save();
+        $accessTokenEntity->name ??= '';
+        $accessTokenEntity->created ??= date('Y-m-d H:i:s');
+        $accessTokenEntity->setAttribute('revoked', 0);
+        $accessTokenEntity->insert();
     }
 
     /**
@@ -96,7 +99,7 @@ class Tokens extends AbstractTokens implements AccessTokenRepositoryInterface
             ['user_id = ?', $user->getIdentifier()],
             ['client_id = ?', $client->getIdentifier()],
             ['revoked = ?', 0],
-            ['expires_at > ?', Carbon::now()->toDateString()],
+            ['expires_at > ?', Carbon::now()->toDateTimeString()],
         ];
         return $this->findByParams($params);
     }
@@ -115,7 +118,7 @@ class Tokens extends AbstractTokens implements AccessTokenRepositoryInterface
     {
         $data = parent::getQueryModelData($model);
         if (isset($data['scopes']) && is_array($data['scopes'])) {
-            $data['scopes'] = implode(',', $data['scopes']);
+            $data['scopes'] = implode(',', array_map(static fn ($scope) => $scope->getIdentifier(), $data['scopes']));
         }
         return $data;
     }

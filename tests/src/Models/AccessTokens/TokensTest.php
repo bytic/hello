@@ -68,7 +68,7 @@ class TokensTest extends AbstractTest
             'client_id' => '',
             'name' => '',
             'scopes' => '',
-            'revoked' => '',
+            'revoked' => 0,
             'expires_at' => '',
             'created' => '',
             'updated' => ''

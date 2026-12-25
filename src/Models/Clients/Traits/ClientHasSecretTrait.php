@@ -16,7 +16,7 @@ trait ClientHasSecretTrait
      */
     public function validateSecret(string $secret): bool
     {
-        return $this->getSecret() === $secret;
+        return $secret !== '' && hash_equals($this->getSecret(), $secret);
     }
 
     /**

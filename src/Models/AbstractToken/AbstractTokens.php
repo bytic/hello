@@ -12,5 +12,6 @@ use Nip\Records\RecordManager;
  */
 class AbstractTokens extends RecordManager
 {
+    use \ByTIC\Hello\Models\AbstractBase\Behaviours\HasRevoked\HasRevokedRecordsTrait;
     use HasOauthClientRecordsTrait;
 }

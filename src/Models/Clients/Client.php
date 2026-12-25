@@ -30,8 +30,22 @@ class Client extends \Nip\Records\Record implements ClientEntityInterface
     public function __construct($data = [])
     {
         parent::__construct($data);
-        $this->setIdentifier(RandomHelper::generateIdentifier());
-        $this->setSecret(RandomHelper::generateToken());
+        if (!$this->getAttribute('identifier')) {
+            $this->setIdentifier(RandomHelper::generateIdentifier());
+        }
+        if ($this->getAttribute('secret') === null) {
+            $this->setSecret(RandomHelper::generateToken());
+        }
+    }
+
+    public function isConfidential(): bool
+    {
+        return (bool) ($this->getAttribute('is_confidential') ?? true);
+    }
+
+    public function supportsGrantType(string $grantType): bool
+    {
+        return in_array($grantType, $this->getGrants(), true);
     }
 
     /**

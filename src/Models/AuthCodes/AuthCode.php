@@ -8,7 +8,7 @@ use ByTIC\DataObjects\Behaviors\Timestampable\TimestampableTrait;
 use ByTIC\Hello\Models\AbstractBase\Behaviours\HasRedirectUri\HasRedirectUriRecordTrait;
 use ByTIC\Hello\Models\AbstractBase\Behaviours\HasRevoked\HasRevokedRecordTrait;
 use ByTIC\Hello\Models\AbstractToken\AbstractToken;
-use League\OAuth2\Server\Entities\Traits\EntityTrait;
+use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
 
 /**
@@ -17,7 +17,38 @@ use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
  */
 class AuthCode extends AbstractToken implements AuthCodeEntityInterface
 {
-    use EntityTrait;
+    public function setIdentifier($identifier): void
+    {
+        $this->setAttribute('identifier', $identifier);
+    }
+
+    public function getIdentifier(): string
+    {
+        return (string) $this->getAttribute('identifier');
+    }
+
+    // Unlike access tokens, auth codes hold the numeric FK to oauth_clients.id.
+    public function setClient(ClientEntityInterface $client): void
+    {
+        $this->setAttribute('client_id', $client->getPrimaryKey());
+        $this->client = $client;
+    }
+
+    public function setScopes($scopes): void
+    {
+        foreach (array_filter(explode(' ', (string) $scopes)) as $identifier) {
+            $scope = \ByTIC\Hello\Utility\ModelsHelper::scopes()->getScopeEntityByIdentifier($identifier);
+            if ($scope) {
+                $this->addScope($scope);
+            }
+        }
+    }
+
+    public function setClientId($id): void
+    {
+        $this->setAttribute('client_id', $id);
+    }
+
     use HasRedirectUriRecordTrait;
     use HasRevokedRecordTrait;
     use TimestampableTrait;
@@ -51,9 +82,9 @@ class AuthCode extends AbstractToken implements AuthCodeEntityInterface
     public function getDirty($fields = null): array
     {
         $return = parent::getDirty($fields);
-        $return['scopes'] = implode(' ', array_map(function ($scope) {
-            return $scope->getIdentifier();
-        }, $this->getScopes()));
+        if (array_key_exists('scopes', $return) || !$this->getAttribute('id')) {
+            $return['scopes'] = implode(' ', array_map(fn ($scope) => $scope->getIdentifier(), $this->getScopes()));
+        }
         return $return;
     }
 

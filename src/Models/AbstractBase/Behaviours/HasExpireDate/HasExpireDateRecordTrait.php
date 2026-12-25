@@ -6,43 +6,29 @@ namespace ByTIC\Hello\Models\AbstractBase\Behaviours\HasExpireDate;
 
 use DateTimeImmutable;
 
-/**
- * @property string $expires_at
- */
 trait HasExpireDateRecordTrait
 {
-    /**
-     * @inheritDoc
-     */
-    public function setExpiresAt($value)
+    public function setExpiresAt($value): void
     {
-        /** @noinspection PhpUnhandledExceptionInspection */
-        $date = new DateTimeImmutable($value);
-        $this->setExpiryDateTime($date);
+        if ($value !== null && $value !== '') {
+            $this->setExpiryDateTime(new DateTimeImmutable($value));
+        } else {
+            unset($this->expiryDateTime);
+        }
         $this->setDataValue('expires_at', $value);
     }
-    /**
-     * @inheritDoc
-     */
+
     public function insert()
     {
-        $this->castExpireDateTime();
+        $this->expires_at = $this->getExpiryDateTime()->format('Y-m-d H:i:s');
         return parent::insert();
     }
 
-    /**
-     * @inheritDoc
-     */
     public function update()
     {
-        $this->castExpireDateTime();
-        return parent::insert();
-    }
-
-    protected function castExpireDateTime()
-    {
-        $date = $this->getExpiryDateTime();
-        $this->expires_at = ($date) ? $date->format('Y-m-d') : '';
+        if (isset($this->expiryDateTime)) {
+            $this->expires_at = $this->getExpiryDateTime()->format('Y-m-d H:i:s');
+        }
+        return parent::update();
     }
 }
-

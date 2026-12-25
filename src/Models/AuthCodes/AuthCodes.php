@@ -41,7 +41,7 @@ class AuthCodes extends AbstractTokens implements AuthCodeRepositoryInterface
      */
     public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity): void
     {
-        $authCodeEntity->save();
+        $authCodeEntity->insert();
     }
 
     /**
@@ -52,7 +52,7 @@ class AuthCodes extends AbstractTokens implements AuthCodeRepositoryInterface
     public function revokeAuthCode($codeId): void
     {
         $code = $this->findByIdentifierOrFail($codeId);
-        $code->setRevoked(false);
+        $code->setRevoked(true);
         $code->save();
     }
 
@@ -65,10 +65,18 @@ class AuthCodes extends AbstractTokens implements AuthCodeRepositoryInterface
      */
     public function isAuthCodeRevoked($codeId): bool
     {
-        $code = $this->findByIdentifierOrFail($codeId);
-        return $code->isRevoked();
+        $code = $this->findOneByField('identifier', $codeId);
+        return !$code || $code->isRevoked();
     }
 
+
+    protected function initRelationsHelloClient()
+    {
+        $this->belongsTo('ClientRecord', [
+            'class' => \ByTIC\Hello\Utility\ModelsHelper::clients()->getClassName(),
+            'fk' => 'client_id',
+        ]);
+    }
 
     /** @noinspection PhpMissingParentCallCommonInspection
      * @inheritDoc

@@ -27,15 +27,7 @@ class Clients extends \Nip\Records\RecordManager implements ClientRepositoryInte
     public function getClientEntity($clientIdentifier): ?ClientEntityInterface
     {
         $client = $this->findOneByIdentifier($clientIdentifier);
-
-//        if (!$client || !$client->handlesGrant($grantType)) {
-//            return;
-//        }
-//
-//        if ($mustValidateSecret && !$client->validateSecret($clientSecret)) {
-//            return;
-//        }
-        return $client ?: null;
+        return $client && $client->getIdentifier() === $clientIdentifier ? $client : null;
     }
 
     public function findByRedirect(string $uri)
@@ -51,12 +43,13 @@ class Clients extends \Nip\Records\RecordManager implements ClientRepositoryInte
         return 'oauth_clients';
     }
 
-    /**
-     * @inheritDoc
-     * @TODO add some validation logic
-     */
     public function validateClient($clientIdentifier, $clientSecret, $grantType): bool
     {
-        return true;
+        $client = $this->getClientEntity($clientIdentifier);
+        return $client instanceof Client
+            && $client->supportsGrantType((string) $grantType)
+            && ($client->isConfidential()
+                ? $client->validateSecret((string) $clientSecret)
+                : $clientSecret === null || $clientSecret === '');
     }
 }
