@@ -12,7 +12,6 @@ use Nip\Container\Container;
 use Nip\I18n\Loader\ArrayLoader;
 use Nip\I18n\Loader\PhpFileLoader;
 use Nip\I18n\Translator;
-
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
