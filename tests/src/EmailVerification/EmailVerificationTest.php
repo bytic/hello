@@ -7,6 +7,7 @@ namespace ByTIC\Hello\Tests\EmailVerification;
 use ByTIC\DataObjects\Casts\Metadata\AsMetadataObject;
 use ByTIC\Hello\EmailVerification\EmailVerification;
 use ByTIC\Hello\HelloServiceProvider;
+use ByTIC\Hello\Models\Users\UserMetadata;
 use ByTIC\Hello\Tests\AbstractTest;
 use ByTIC\Hello\Tests\Fixtures\Models\Users\User;
 use ByTIC\Hello\Utility\ConfigHelper;
@@ -131,6 +132,34 @@ class EmailVerificationTest extends AbstractTest
             // There are no keys here to sign the user in
         }
         self::assertTrue($user->hasValidatedEmail());
+    }
+
+    public function testTheMetadataIsAnObjectOfHello(): void
+    {
+        $user = $this->user(['metadata' => '{"other":1}']);
+
+        self::assertInstanceOf(UserMetadata::class, $user->metadata);
+        $user->metadata->setEmailValidated(false)->setEmailValidationCode('1.a');
+        self::assertFalse($user->hasValidatedEmail());
+        self::assertSame(
+            '{"other":1,"emailValidated":false,"emailValidationCode":"1.a"}',
+            $user->getAttributes()['metadata']
+        );
+    }
+
+    /**
+     * The application can add methods.
+     */
+    public function testAMetadataClassOfTheApplication(): void
+    {
+        $own = new class extends UserMetadata {
+        };
+        $user = new User();
+        $user->addCast('metadata', AsMetadataObject::class . ':json,' . $own::class);
+
+        EmailVerification::markValidated($user);
+        self::assertInstanceOf($own::class, $user->metadata);
+        self::assertTrue($user->metadata->get('emailValidated'));
     }
 
     /**

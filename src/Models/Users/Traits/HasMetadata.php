@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace ByTIC\Hello\Models\Users\Traits;
 
 use ByTIC\DataObjects\Casts\Metadata\AsMetadataObject;
-use ByTIC\DataObjects\Casts\Metadata\Metadata;
+use ByTIC\Hello\Models\Users\UserMetadata;
 
 /**
  * Values of the user that need no column of their own, in the JSON column "metadata":
@@ -13,7 +13,7 @@ use ByTIC\DataObjects\Casts\Metadata\Metadata;
  *     $user->metadata->set('newsletter', true);
  *     $user->update();
  *
- * @property Metadata $metadata
+ * @property UserMetadata $metadata
  */
 trait HasMetadata
 {
@@ -23,7 +23,7 @@ trait HasMetadata
     public function bootHasMetadata()
     {
         if (!$this->hasCast('metadata')) {
-            $this->addCast('metadata', AsMetadataObject::class . ':json');
+            $this->addCast('metadata', AsMetadataObject::class . ':json,' . UserMetadata::class);
         }
     }
 }

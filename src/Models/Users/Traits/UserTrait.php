@@ -4,10 +4,10 @@ namespace ByTIC\Hello\Models\Users\Traits;
 
 use ByTIC\Auth\Models\Users\Traits\AbstractUserTrait;
 use ByTIC\Hello\EmailVerification\EmailVerification;
-use ByTIC\Hello\EmailVerification\UserMetadata;
 use ByTIC\Hello\Models\Clients\PersonalAccess\ClientsManager;
 use ByTIC\Hello\Models\Traits\HasApiTokensTrait;
 use ByTIC\Hello\Models\Users\Resolvers\UsersResolvers;
+use ByTIC\Hello\Models\Users\UserMetadata;
 use ByTIC\Hello\Notifications\UserNotifications;
 use ByTIC\Hello\Passwords\PasswordRecovery;
 use ByTIC\Hello\Passwords\ResetToken;
@@ -185,7 +185,7 @@ trait UserTrait
 
     public function hasValidatedEmail(): bool
     {
-        return false !== UserMetadata::read($this, EmailVerification::VALIDATED);
+        return UserMetadata::of($this)->isEmailValidated();
     }
 
     /**

@@ -101,15 +101,21 @@ an address that Google or another provider checked, or after using the link to r
 `required` is for every sign-in with a password through bytic/auth, also on a page of the application. There it looks like
 a wrong password, unless the page checks `$user->isBlockedByEmailValidation()`. Who is signed in already stays so.
 
-`UserTrait` has the trait `HasMetadata`, so `$user->metadata` is an object for any value, which `$user->update()` saves:
+`UserTrait` has the trait `HasMetadata`, so `$user->metadata` is a `UserMetadata` object for any value, which `$user->update()` saves:
 
 ```php
-$user->metadata->get('emailValidated');  // false until the user confirms, then true, or null if nobody asked
-$user->metadata->get('emailValidationCode'); // when the last link expires and the hash of its code, or null
+$user->metadata->isEmailValidated(); // false only while the user has to confirm
+$user->metadata->getEmailValidationCode(); // when the last link expires and the hash of its code, or null
 $user->metadata->set('newsletter', true);
 ```
 
-A cast that the application has for its own column `metadata` stays.
+To add methods, extend `UserMetadata` and put your class in the cast of the user:
+
+```php
+protected $casts = ['metadata' => AsMetadataObject::class . ':json,' . MyUserMetadata::class];
+```
+
+Another cast that the application has for its own column `metadata`, such as `array`, stays too.
 
 ### Change the e-mails
 

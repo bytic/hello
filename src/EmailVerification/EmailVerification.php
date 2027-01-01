@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ByTIC\Hello\EmailVerification;
 
+use ByTIC\Hello\Models\Users\UserMetadata;
 use ByTIC\Hello\Notifications\UserNotifications;
 use ByTIC\Hello\Utility\ConfigHelper;
 use ByTIC\Hello\Utility\SiteUrl;
@@ -15,9 +16,7 @@ use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 /**
  * Checks that an e-mail address belongs to the user, with a link. It is the key "email_verification" of config/hello.php.
  *
- * The state is in the column "metadata" of the user:
- * - emailValidated: false until the user confirms. Any other value, or none, is for a user who has nothing to confirm.
- * - emailValidationCode: when the last link expires and the hash of its code. Who reads the database cannot confirm.
+ * The state is in the column "metadata" of the user. See UserMetadata.
  */
 final class EmailVerification
 {
@@ -28,9 +27,6 @@ final class EmailVerification
 
     /** The user cannot sign in */
     public const REQUIRED = 'required';
-
-    public const VALIDATED = 'emailValidated';
-    public const CODE = 'emailValidationCode';
 
     public const EXPIRES = 86400;
     public const RESEND_AFTER = 60;
@@ -66,7 +62,7 @@ final class EmailVerification
     public static function start($user): void
     {
         self::checkSetup($user);
-        UserMetadata::write($user, self::VALIDATED, false);
+        UserMetadata::of($user)->setEmailValidated(false);
         self::newCode($user);
     }
 
@@ -75,8 +71,7 @@ final class EmailVerification
      */
     public static function markValidated($user): void
     {
-        UserMetadata::write($user, self::VALIDATED, true);
-        UserMetadata::write($user, self::CODE, null);
+        UserMetadata::of($user)->setEmailValidated(true)->setEmailValidationCode(null);
     }
 
     /**
@@ -87,7 +82,7 @@ final class EmailVerification
     {
         self::markValidated($user);
 
-        return UserMetadata::saveIfUnchanged($user);
+        return self::saveIfUnchanged($user);
     }
 
     /**
@@ -114,7 +109,7 @@ final class EmailVerification
         }
         self::checkSetup($user);
         self::newCode($user);
-        if (UserMetadata::saveIfUnchanged($user)) {
+        if (self::saveIfUnchanged($user)) {
             self::send($user);
         }
     }
@@ -134,7 +129,7 @@ final class EmailVerification
         if (!$user || (string) $user->id !== $parts[1] || $user->hasValidatedEmail() || self::expiresAt($user) < time()) {
             return null;
         }
-        $hash = explode('.', (string) UserMetadata::read($user, self::CODE), 2)[1] ?? '';
+        $hash = explode('.', (string) UserMetadata::of($user)->getEmailValidationCode(), 2)[1] ?? '';
 
         return hash_equals($hash, self::hash($user, $parts[2])) ? $user : null;
     }
@@ -217,10 +212,42 @@ final class EmailVerification
         return '' !== (string) $one && strtolower(trim((string) $one)) === strtolower(trim((string) $other));
     }
 
+    /**
+     * Saves only the metadata, in one step, and only if it and the address are still those that were loaded.
+     */
+    private static function saveIfUnchanged($user): bool
+    {
+        $column = MetadataColumn::COLUMN;
+        $loaded = $user->getOriginalData()[$column] ?? null;
+        $new = $user->getDirty([$column])[$column] ?? null;
+        if (null === $new) {
+            return false;
+        }
+
+        $manager = $user->getManager();
+        $query = $manager->newUpdateQuery();
+        $query->data([$column => $new]);
+        $query->where('`id` = ?', $user->id);
+        $query->where("COALESCE(`email`, '') = ?", (string) $user->email);
+        // As text, because MySQL does not compare JSON with a string
+        $query->where("COALESCE(CAST(`$column` AS CHAR), '') = ?", (string) $loaded);
+        $query->execute();
+        $saved = 1 === (int) $manager->getDB()->getAdapter()->affectedRows();
+
+        if ($saved) {
+            $user->fillOriginal([$column => $new]);
+        } else {
+            // So that a later update() does not save it
+            $user->metadata = $loaded;
+        }
+
+        return $saved;
+    }
+
     private static function newCode($user): void
     {
         $code = bin2hex(random_bytes(32));
-        UserMetadata::write($user, self::CODE, (time() + self::expires()) . '.' . self::hash($user, $code));
+        UserMetadata::of($user)->setEmailValidationCode((time() + self::expires()) . '.' . self::hash($user, $code));
         $user->setEmailValidationLinkCode($code);
     }
 
@@ -234,7 +261,7 @@ final class EmailVerification
 
     private static function expiresAt($user): int
     {
-        return (int) explode('.', (string) UserMetadata::read($user, self::CODE))[0];
+        return (int) explode('.', (string) UserMetadata::of($user)->getEmailValidationCode())[0];
     }
 
     /**

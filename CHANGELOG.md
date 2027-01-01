@@ -7,7 +7,8 @@
 - `email_verification` in `config/hello.php`: the user confirms the e-mail address with a link, before the first sign-in
   (`required`) or later (`reminder`). It is off by default. `VerifyEmailControllerTrait` is the page for it.
 - A migration that adds the JSON column `metadata`, empty at first, to the table of the users, if there is none.
-- The trait `HasMetadata`, which `UserTrait` has: `$user->metadata` is an object that is saved in that column.
+- The trait `HasMetadata`, which `UserTrait` has: `$user->metadata` is a `UserMetadata` object that is saved in that
+  column. It extends `Metadata` of bytic/data-objects.
 
 ### Fixed
 
