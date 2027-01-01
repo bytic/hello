@@ -21,14 +21,14 @@ Auth Module for bytic framework
 With [bytic/notifier-builder](https://github.com/bytic/notifier-builder) 2.2 the application sends these e-mails without
 code of its own, in the layout of [bytic/mail-templates](https://github.com/bytic/mail-templates):
 
-| Notification of `users` | When | At first |
-|---|---|---|
-| `recoverPassword` | the user forgot the password and gets a new one (method `password`) | on |
-| `resetPassword` | the user forgot the password and gets a link to choose one (method `link`) | on |
-| `accountPasswordChanged` | the user changed the password | off |
-| `accountCreated` | the user made an account | off |
+| Topic of `users` | Class in `ByTIC\Hello\Notifications\Users` | When | At first |
+|---|---|---|---|
+| `recoverPassword` | `RecoverPasswordNotification` | the user forgot the password and gets a new one (method `password`) | on |
+| `resetPassword` | `ResetPasswordNotification` | the user forgot the password and gets a link to choose one (method `link`) | on |
+| `accountPasswordChanged` | `PasswordChangedNotification` | the user changed the password | off |
+| `accountCreated` | `AccountCreatedNotification` | the user made an account | off |
 
-They are notifications in the database, so an admin edits their texts and turns them on or off.
+Each one is a topic in `notifications-topics`, linked to its class, so an admin edits their texts and turns them on or off.
 
 ```sh
 composer require bytic/notifier-builder:^2.2
@@ -98,8 +98,19 @@ The link works once and until it expires. Nothing about it is stored. For a form
   ```
 
 - **The layout**, with the logo and the links: `config/mail-templates.php`.
-- **All of it**, such as another channel: a class `App\Notifications\Users\AccountCreated\UsersNotification`, as in the guide of
-  notifier-builder.
+- **The class**, for another channel or other values. Extend the one of hello and give it the name that notifier-builder
+  looks for:
+
+  ```php
+  namespace App\Notifications\Users\AccountCreated;
+
+  class UsersNotification extends \ByTIC\Hello\Notifications\Users\AccountCreatedNotification
+  {
+  }
+  ```
+
+  Or keep any name and link it in `config/notifier-builder.php`:
+  `'users' => ['accountCreated' => ['user' => ['notification' => WelcomeNotification::class]]]`.
 
 If the channel stores the e-mails in the database, such as `emailDb`, the new password or the link is there too. Delete old
 e-mails regularly.

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace ByTIC\Hello\Notifications;
 
+use ByTIC\Hello\Notifications\Users\AccountCreatedNotification;
+use ByTIC\Hello\Notifications\Users\PasswordChangedNotification;
+use ByTIC\Hello\Notifications\Users\RecoverPasswordNotification;
+use ByTIC\Hello\Notifications\Users\ResetPasswordNotification;
 use ByTIC\Hello\Utility\ConfigHelper;
 use ByTIC\Hello\Utility\PathHelper;
 use ByTIC\NotifierBuilder\NotifierBuilder;
@@ -28,6 +32,14 @@ final class UserNotifications
 
     /** Off until an admin turns it on */
     public const ACCOUNT_CREATED = 'accountCreated';
+
+    /** The class that sends each topic */
+    private const CLASSES = [
+        self::RECOVER_PASSWORD => RecoverPasswordNotification::class,
+        self::RESET_PASSWORD => ResetPasswordNotification::class,
+        self::PASSWORD_CHANGED => PasswordChangedNotification::class,
+        self::ACCOUNT_CREATED => AccountCreatedNotification::class,
+    ];
 
     private const OPTIONAL = [self::PASSWORD_CHANGED, self::ACCOUNT_CREATED];
 
@@ -69,7 +81,10 @@ final class UserNotifications
     {
         $topics = [];
         foreach (self::texts() as $trigger => $text) {
-            $topics[$trigger] = ['user' => $text + ['active' => !in_array($trigger, self::OPTIONAL, true)]];
+            $topics[$trigger] = ['user' => $text + [
+                'notification' => self::CLASSES[$trigger],
+                'active' => !in_array($trigger, self::OPTIONAL, true),
+            ]];
         }
 
         return ['users' => $topics];

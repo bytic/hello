@@ -8,6 +8,8 @@ use ByTIC\Hello\Notifications\UserNotifications;
 use ByTIC\Hello\Tests\AbstractTest;
 use ByTIC\Hello\Tests\Fixtures\Models\Users\User;
 use ByTIC\Hello\Utility\ConfigHelper;
+use ByTIC\NotifierBuilder\Notifications\NotificationFactory;
+use ByTIC\NotifierBuilder\Topics\PackageTopics;
 use Nip\Config\Config;
 
 class UserNotificationsTest extends AbstractTest
@@ -25,6 +27,18 @@ class UserNotificationsTest extends AbstractTest
             'accountPasswordChanged' => false,
             'accountCreated' => false,
         ], $active);
+    }
+
+    public function testEachTopicHasItsClass(): void
+    {
+        UserNotifications::register();
+        foreach (UserNotifications::topics()['users'] as $trigger => $recipients) {
+            self::assertSame(
+                $recipients['user']['notification'],
+                NotificationFactory::classFor('users', $trigger, 'user')
+            );
+        }
+        PackageTopics::forget();
     }
 
     public function testLanguageOfTheConfiguration(): void

@@ -6,7 +6,7 @@
 
 - E-mails for a forgotten password, a changed password and a new account, sent by `bytic/notifier-builder` 2.2. The
   migrations put them in the database, in English or Romanian, and an admin edits them and turns them on or off. The last
-  two are off at first.
+  two are off at first. Each topic is linked to a notification class of hello, which the application can extend.
 - `password_recovery.method` in `config/hello.php`: `link` sends a link to choose a new password, which works once and
   expires. `password`, as before, is the default.
 - `ResetPasswordControllerTrait`, `ResetPasswordFormTrait` and a view for the page behind the link.
