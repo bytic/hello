@@ -28,6 +28,7 @@
     "bytic/auth": "^1.0|^2.0.3",
     "bytic/translation": "^1.0|^2.0",
     "bytic/router": "^1.0|^2.0",
+    "bytic/session": "^2.0",
     "bytic/form": "^1.0|^2.0",
     "bytic/view": "^1.0|^2.0",
     "bytic/omni-captcha": "^1.0.4|^2.0",

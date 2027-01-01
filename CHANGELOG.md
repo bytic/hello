@@ -1,6 +1,13 @@
 # Changelog
 
-## 2.2.1 - Unreleased
+## 2.2.2 - 2027-01-02
+
+### Fixed
+
+- The sign-in with Google or Facebook used the class `Nip\Session\Utility\Session`, which bytic/session 2 does not have.
+  It uses `Bytic\Session\Utility\Session` now, and bytic/session 2 is required.
+
+## 2.2.1 - 2027-01-01
 
 ### Changed
 

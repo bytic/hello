@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace ByTIC\Hello\Modules\Frontend\Controllers\Traits;
 
 use ByTIC\Hello\Models\Users\Logins\Traits\LoginTrait;
+use Bytic\Session\Utility\Session;
 use Exception;
 use ByTIC\Hello\Library\Hybridauth\Hybridauth;
 use Nip\Controllers\Traits\AbstractControllerTrait;
 use Nip\Records\Locator\ModelLocator;
-use Nip\Session\Utility\Session;
 
 /**
  * Trait OAuthControllerTrait
