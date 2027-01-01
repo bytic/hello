@@ -28,6 +28,7 @@ code of its own, in the layout of [bytic/mail-templates](https://github.com/byti
 | `accountPasswordChanged` | `PasswordChangedNotification` | the user changed the password | off |
 | `accountCreated` | `AccountCreatedNotification` | the user made an account | off |
 | `verifyEmail` | `VerifyEmailNotification` | the user has to confirm the address (see [below](#confirm-the-e-mail-address)) | on |
+| `verifyExistingEmail` | `VerifyExistingEmailNotification` | the same, for a user from before, who has until a date (see [below](#users-from-before)) | on |
 
 ```sh
 composer require bytic/notifier-builder:^2.2
@@ -98,6 +99,19 @@ The user gets the link at registration (`$user->register()`) and after each chan
 hours (`expires`), and the page sends another one on request, at most one a minute (`resend_after`). Nobody has to confirm
 an address that Google or another provider checked, or after using the link to reset the password.
 
+#### Users from before
+
+They have nothing to confirm, unless `grace` gives them a time, in seconds:
+
+```php
+'email_verification' => ['mode' => 'required', 'grace' => 10 * 86400],
+```
+
+At the next sign-in the user gets a link that works until the last day, at 23:59. Until then the user can sign in, and the
+login box and the page after the sign-in show that day. After it the sign-in is refused until the user confirms, with
+another link. Who signs in with Google or another provider that checked the address is confirmed at once. Who is signed in
+already is asked only at the next sign-in.
+
 `required` is for every sign-in with a password through bytic/auth, also on a page of the application. There it looks like
 a wrong password, unless the page checks `$user->isBlockedByEmailValidation()`. Who is signed in already stays so.
 
@@ -137,8 +151,8 @@ Another cast that the application has for its own column `metadata`, such as `ar
   ```
 
 - **The values in the texts**: `{{user.name}}`, `{{user.email}}`, `{{site.name}}`, `{{site.url}}`, `{{reset.url}}`,
-  `{{reset.minutes}}`, `{{verify.hours}}`, `{{verify.url}}` only in `verifyEmail` and `{{user.password}}` only in
-  `recoverPassword`. Add others in the model:
+  `{{reset.minutes}}`, `{{verify.hours}}`, `{{verify.url}}` only in `verifyEmail` and `verifyExistingEmail`,
+  `{{verify.deadline}}` only in `verifyExistingEmail` and `{{user.password}}` only in `recoverPassword`. Add others in the model:
 
   ```php
   public static function notificationMergeFields(): array

@@ -213,13 +213,79 @@ class EmailVerificationTest extends AbstractTest
         self::assertSame($events, $dispatcher->invoke($provider));
     }
 
+    #[DataProvider('usersWithNothingToConfirm')]
+    public function testTheGraceIsForUsersWhoWereNeverAsked(?string $metadata): void
+    {
+        $user = $this->user(['metadata' => $metadata]);
+        $asked = str_contains((string) $metadata, 'emailValidated');
+
+        $this->mode('required');
+        self::assertFalse(EmailVerification::startsGraceFor($user));
+        $this->mode('reminder', ['grace' => 864000]);
+        self::assertFalse(EmailVerification::startsGraceFor($user));
+        $this->mode('required', ['grace' => 864000]);
+        self::assertSame(!$asked, EmailVerification::startsGraceFor($user));
+        self::assertFalse($user->isBlockedByEmailValidation());
+    }
+
+    public function testTheSignInIsRefusedAfterTheDeadline(): void
+    {
+        $this->mode('required', ['grace' => 864000]);
+        $user = fn (?int $deadline) => $this->user(['metadata' => json_encode(
+            ['emailValidated' => false, 'emailValidationDeadline' => $deadline]
+        )]);
+
+        self::assertFalse($user(time() + 60)->isBlockedByEmailValidation());
+        self::assertTrue($user(time() + 60)->needsEmailValidation());
+        self::assertTrue($user(time() - 1)->isBlockedByEmailValidation());
+        // A new account has no deadline
+        self::assertTrue($user(null)->isBlockedByEmailValidation());
+    }
+
+    public function testConfirmingEndsTheDeadline(): void
+    {
+        $this->mode('required', ['grace' => 864000]);
+        $user = $this->user(['metadata' => json_encode([
+            'emailValidated' => false,
+            'emailValidationDeadline' => mktime(23, 59, 59, 1, 12, 2027),
+            'emailValidationSentAt' => 1,
+        ])]);
+        self::assertSame('12.01.2027', EmailVerification::formatDeadline($user));
+
+        EmailVerification::markValidated($user);
+        self::assertSame('', EmailVerification::formatDeadline($user));
+        self::assertTrue($user->hasValidatedEmail());
+        self::assertNull($user->metadata->getEmailValidationSentAt());
+    }
+
+    /**
+     * Such as before the migrations. The next sign-in tries again.
+     */
+    public function testAnErrorDoesNotStopTheSignIn(): void
+    {
+        $this->mode('required', ['grace' => 864000]);
+        $manager = \Mockery::mock();
+        $manager->shouldReceive('hasField')->andReturn(false);
+        $user = \Mockery::mock(User::class)->makePartial();
+        $user->shouldReceive('getManager')->andReturn($manager);
+        $log = tempnam(sys_get_temp_dir(), 'log');
+        $before = ini_set('error_log', $log);
+        try {
+            EmailVerification::startGrace($user);
+        } finally {
+            ini_set('error_log', (string) $before);
+            unlink($log);
+        }
+        self::assertFalse($user->isBlockedByEmailValidation());
+    }
+
     private function user(array $data): User
     {
         return new User($data + ['id' => 7, 'email' => 'jane@example.com']);
     }
 
-    private function mode(string $mode): void
+    private function mode(string $mode, array $more = []): void
     {
-        ConfigHelper::setConfig(new Config(['hello' => ['email_verification' => ['mode' => $mode]]]));
+        ConfigHelper::setConfig(new Config(['hello' => ['email_verification' => ['mode' => $mode] + $more]]));
     }
 }

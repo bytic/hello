@@ -67,7 +67,7 @@ trait ResetPasswordFormTrait
             return false;
         }
         // The link came by e-mail, so the address is right, unless it was changed in this moment
-        if (!$user->hasValidatedEmail()) {
+        if (!$user->hasValidatedEmail() || EmailVerification::startsGraceFor($user)) {
             EmailVerification::confirm($user);
         }
         $user->update();

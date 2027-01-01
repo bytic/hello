@@ -35,4 +35,11 @@ return [
         . '<p>Confirm that {{user.email}} is your e-mail address:</p>'
         . '<p><a class="button" href="{{verify.url}}">Confirm my address</a></p>'
         . '<p>The link works for {{verify.hours}} hours. If you did not make this account, ignore this e-mail.</p>',
+
+    'hello-notifications.verifyExistingEmail.subject' => 'Confirm your e-mail address by {{verify.deadline}}',
+    'hello-notifications.verifyExistingEmail.content' => '<h1>Confirm your e-mail address</h1>'
+        . '<p>Hello {{user.name}},</p>'
+        . '<p>To keep signing in after {{verify.deadline}}, confirm that {{user.email}} is your e-mail address:</p>'
+        . '<p><a class="button" href="{{verify.url}}">Confirm my address</a></p>'
+        . '<p>The link works until {{verify.deadline}}. If you confirmed already, ignore this e-mail.</p>',
 ];

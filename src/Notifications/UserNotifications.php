@@ -9,6 +9,7 @@ use ByTIC\Hello\Notifications\Users\PasswordChangedNotification;
 use ByTIC\Hello\Notifications\Users\RecoverPasswordNotification;
 use ByTIC\Hello\Notifications\Users\ResetPasswordNotification;
 use ByTIC\Hello\Notifications\Users\VerifyEmailNotification;
+use ByTIC\Hello\Notifications\Users\VerifyExistingEmailNotification;
 use ByTIC\Hello\Utility\ConfigHelper;
 use ByTIC\NotifierBuilder\NotifierBuilder;
 use Nip\Container\Container;
@@ -34,6 +35,9 @@ final class UserNotifications
     /** A link to confirm the e-mail address */
     public const VERIFY_EMAIL = 'verifyEmail';
 
+    /** The same, for a user from before the verification, who has until a date */
+    public const VERIFY_EXISTING_EMAIL = 'verifyExistingEmail';
+
     /** The class that sends each topic */
     private const CLASSES = [
         self::RECOVER_PASSWORD => RecoverPasswordNotification::class,
@@ -41,6 +45,7 @@ final class UserNotifications
         self::PASSWORD_CHANGED => PasswordChangedNotification::class,
         self::ACCOUNT_CREATED => AccountCreatedNotification::class,
         self::VERIFY_EMAIL => VerifyEmailNotification::class,
+        self::VERIFY_EXISTING_EMAIL => VerifyExistingEmailNotification::class,
     ];
 
     private const OPTIONAL = [self::PASSWORD_CHANGED, self::ACCOUNT_CREATED];
@@ -146,7 +151,10 @@ final class UserNotifications
         return is_string($locale) && '' !== $locale ? $locale : 'en';
     }
 
-    private static function log(string $trigger, \Throwable $error): void
+    /**
+     * @internal
+     */
+    public static function log(string $trigger, \Throwable $error): void
     {
         $message = 'The notification "' . $trigger . '" was not sent: ' . $error->getMessage();
         $container = Container::getInstance();

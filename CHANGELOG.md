@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.0 - 2027-01-02
+
+### Added
+
+- `email_verification.grace` in `config/hello.php`: with the mode `required`, the users from before the verification get a
+  link at their next sign-in and can still sign in for this time, in seconds. The e-mail is the new topic
+  `verifyExistingEmail`. The login box and the page after the sign-in show the last day. It is off by default.
+- A user who is refused because the address is not confirmed, and whose link expired, gets another link.
+- The page that asks to confirm the e-mail address has a link to sign in. It keeps `display` and `redirect`, so the user
+  can continue in the login modal after opening the link from the e-mail.
+
 ## 2.2.2 - 2027-01-02
 
 ### Fixed

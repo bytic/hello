@@ -35,4 +35,11 @@ return [
         . '<p>Confirmă că {{user.email}} este adresa ta de e-mail:</p>'
         . '<p><a class="button" href="{{verify.url}}">Confirmă adresa</a></p>'
         . '<p>Linkul poate fi folosit timp de {{verify.hours}} ore. Dacă nu ai creat tu acest cont, ignoră acest e-mail.</p>',
+
+    'hello-notifications.verifyExistingEmail.subject' => 'Confirmă adresa de e-mail până pe {{verify.deadline}}',
+    'hello-notifications.verifyExistingEmail.content' => '<h1>Confirmă adresa de e-mail</h1>'
+        . '<p>Bună, {{user.name}},</p>'
+        . '<p>Ca să te poți autentifica și după {{verify.deadline}}, confirmă că {{user.email}} este adresa ta de e-mail:</p>'
+        . '<p><a class="button" href="{{verify.url}}">Confirmă adresa</a></p>'
+        . '<p>Linkul poate fi folosit până pe {{verify.deadline}}. Dacă ai confirmat deja, ignoră acest e-mail.</p>',
 ];

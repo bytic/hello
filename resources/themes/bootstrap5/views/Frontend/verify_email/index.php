@@ -26,6 +26,13 @@ $action = fn (array $params = []) => $escape(
                 </div>
                 <button type="submit" class="btn btn-primary"><?= $label('resend'); ?></button>
             </form>
+            <p class="mt-4 mb-0">
+                <?= $label('login_text'); ?>
+                <a href="<?= $escape($this->Url()->assemble(
+                    'frontend.login',
+                    array_filter((array) $this->authenticationVariables)
+                )); ?>"><?= $label('login'); ?></a>
+            </p>
         <?php } ?>
     </div>
 </div>

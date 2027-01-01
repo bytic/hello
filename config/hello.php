@@ -42,9 +42,14 @@ return [
     | a page with VerifyEmailControllerTrait and the route below. The times are
     | in seconds.
     |
+    | "grace" is for the users from before this was turned on. With null they
+    | have nothing to confirm. With a time, "required" gives them a link at their
+    | next sign-in and refuses the sign-in only after that time.
+    |
     */
     'email_verification' => [
         'mode' => 'off',
+        'grace' => null,
         'expires' => 86400,
         'resend_after' => 60,
         'route' => 'frontend.verify_email',

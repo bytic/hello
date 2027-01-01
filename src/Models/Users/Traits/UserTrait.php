@@ -84,6 +84,7 @@ trait UserTrait
             ),
             'verify.url' => static fn ($user) => $user->getEmailValidationUrl(),
             'verify.hours' => static fn () => (string) ceil(EmailVerification::expires() / 3600),
+            'verify.deadline' => static fn ($user) => EmailVerification::formatDeadline($user),
             'site.name' => static fn () => config('app.name'),
             'site.url' => static fn () => config('app.url'),
         ];
@@ -197,11 +198,13 @@ trait UserTrait
     }
 
     /**
-     * With the mode "required", the user cannot sign in before the address is confirmed.
+     * With the mode "required", the user cannot sign in before the address is confirmed. Users from before the verification
+     * can, until their deadline.
      */
     public function isBlockedByEmailValidation(): bool
     {
-        return EmailVerification::isRequired() && $this->getPrimaryKey() && !$this->hasValidatedEmail();
+        return EmailVerification::isRequired() && $this->getPrimaryKey()
+            && !$this->hasValidatedEmail() && !EmailVerification::isInGrace($this);
     }
 
     /**
@@ -237,8 +240,12 @@ trait UserTrait
      */
     public function doAuthentication()
     {
-        if (EmailVerification::isSameEmail($this->trustedEmail, $this->email) && !$this->hasValidatedEmail()) {
-            EmailVerification::markValidated($this);
+        if (EmailVerification::isSameEmail($this->trustedEmail, $this->email)) {
+            if (!$this->hasValidatedEmail() || EmailVerification::startsGraceFor($this)) {
+                EmailVerification::markValidated($this);
+            }
+        } elseif (EmailVerification::startsGraceFor($this)) {
+            EmailVerification::startGrace($this);
         }
         if ($this->isBlockedByEmailValidation()) {
             return;

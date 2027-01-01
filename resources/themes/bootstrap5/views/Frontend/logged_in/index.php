@@ -6,6 +6,7 @@ $user = $this->user;
     <div class="card-body">
         <h3>Welcome back <?= $user->first_name; ?></h3>
         <p>You have successfully logged in.</p>
+        <?= $this->load('/verify_email/modules/deadline', ['verifyEmailUser' => $user]); ?>
         <?= $this->load('modules/redirect'); ?>
         <?= $this->load('/sections/modules/lists/loggedin'); ?>
     </div>

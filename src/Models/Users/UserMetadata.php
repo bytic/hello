@@ -21,6 +21,12 @@ class UserMetadata extends Metadata
     /** When the last link expires and the hash of its code. Who reads the database cannot confirm. */
     public const EMAIL_VALIDATION_CODE = 'emailValidationCode';
 
+    /** When a user from before the verification cannot sign in anymore without confirming. Only for these users. */
+    public const EMAIL_VALIDATION_DEADLINE = 'emailValidationDeadline';
+
+    /** When the last link was sent */
+    public const EMAIL_VALIDATION_SENT_AT = 'emailValidationSentAt';
+
     /**
      * Also for a user whose application has another cast for the column, such as "array". A change here is also there.
      */
@@ -64,6 +70,38 @@ class UserMetadata extends Metadata
     public function setEmailValidationCode(?string $code): self
     {
         return $this->set(self::EMAIL_VALIDATION_CODE, $code);
+    }
+
+    /**
+     * Nobody asked this user yet, who is from before the verification.
+     */
+    public function isEmailUnknown(): bool
+    {
+        return null === $this->get(self::EMAIL_VALIDATED);
+    }
+
+    public function getEmailValidationDeadline(): ?int
+    {
+        $deadline = $this->get(self::EMAIL_VALIDATION_DEADLINE);
+
+        return null === $deadline ? null : (int) $deadline;
+    }
+
+    public function setEmailValidationDeadline(?int $deadline): self
+    {
+        return $this->set(self::EMAIL_VALIDATION_DEADLINE, $deadline);
+    }
+
+    public function getEmailValidationSentAt(): ?int
+    {
+        $sentAt = $this->get(self::EMAIL_VALIDATION_SENT_AT);
+
+        return null === $sentAt ? null : (int) $sentAt;
+    }
+
+    public function setEmailValidationSentAt(?int $sentAt): self
+    {
+        return $this->set(self::EMAIL_VALIDATION_SENT_AT, $sentAt);
     }
 
     private static function values($metadata): array

@@ -2,6 +2,7 @@
 
 namespace ByTIC\Hello\Modules\AbstractModule\Controllers\Traits;
 
+use ByTIC\Hello\EmailVerification\EmailVerification;
 use ByTIC\Hello\Utility\ConfigHelper;
 
 /**
@@ -72,6 +73,7 @@ trait AbstractAuthenticationControllerTrait
         ) {
             return;
         }
+        EmailVerification::resendIfExpired($user);
         $this->flashRedirect(
             translator()->trans('hello-email.messages.needed'),
             $this->verifyEmailUrl(),

@@ -16,6 +16,7 @@ $user = $this->connectUser;
             <?= translator()->trans('hello-connect.labels.logged-in'); ?>
             <strong><?= EncodedHtmlString::encode($user->getName()); ?></strong>
             <div class="small text-secondary"><?= EncodedHtmlString::encode($user->email); ?></div>
+            <?= $this->load('/verify_email/modules/deadline', ['verifyEmailUser' => $user]); ?>
         </div>
         <a href="<?= $this->Url()->assemble('frontend.logout', $this->connectVariables); ?>"
            class="btn btn-sm btn-outline-secondary">

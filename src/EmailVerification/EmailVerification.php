@@ -62,8 +62,91 @@ final class EmailVerification
     public static function start($user): void
     {
         self::checkSetup($user);
-        UserMetadata::of($user)->setEmailValidated(false);
+        $metadata = UserMetadata::of($user)->setEmailValidated(false);
+        if (null !== $metadata->getEmailValidationDeadline()) {
+            // It was for the old address
+            $metadata->setEmailValidationDeadline(null);
+        }
         self::newCode($user);
+    }
+
+    /**
+     * How long the users from before the verification can still sign in, in seconds. 0 if they have nothing to confirm.
+     */
+    public static function grace(): int
+    {
+        return self::isRequired() ? max(0, (int) ConfigHelper::get('email_verification.grace')) : 0;
+    }
+
+    /**
+     * If this sign-in is the first one of a user from before the verification.
+     */
+    public static function startsGraceFor($user): bool
+    {
+        return self::grace() > 0 && UserMetadata::of($user)->isEmailUnknown();
+    }
+
+    /**
+     * Saves until when the user can sign in without confirming, and sends the link. It never stops the sign-in: if
+     * something is missing, the reason is in the log and the next sign-in tries again.
+     */
+    public static function startGrace($user): void
+    {
+        try {
+            self::checkSetup($user);
+            // As it is in the database, because a user who signs in has only a copy of the values
+            $stored = $user->getManager()->findOne($user->id);
+            if (!$stored || !self::startsGraceFor($stored)) {
+                return;
+            }
+            UserMetadata::of($stored)
+                ->setEmailValidated(false)
+                // Until the end of the day, which is what the user reads
+                ->setEmailValidationDeadline(strtotime('tomorrow', time() + self::grace()) - 1);
+            self::newCode($stored);
+            if (!self::saveIfUnchanged($stored)) {
+                return;
+            }
+        } catch (\Throwable $error) {
+            UserNotifications::log(UserNotifications::VERIFY_EXISTING_EMAIL, $error);
+
+            return;
+        }
+        self::send($stored);
+        $metadata = $stored->getOriginalData()[MetadataColumn::COLUMN];
+        $user->metadata = $metadata;
+        // Saved already
+        $user->fillOriginal([MetadataColumn::COLUMN => $metadata]);
+    }
+
+    public static function isInGrace($user): bool
+    {
+        return self::isRequired() && (int) UserMetadata::of($user)->getEmailValidationDeadline() >= time();
+    }
+
+    /**
+     * For a message to a user who is signed in. It reads the database, because the session can have the values from before
+     * the user confirmed.
+     *
+     * @return string|null The last day, or null if there is nothing to confirm
+     */
+    public static function pendingDeadline($user): ?string
+    {
+        if (!self::isRequired() || !is_object($user) || !method_exists($user, 'needsEmailValidation') || !$user->id) {
+            return null;
+        }
+        $stored = $user->getManager()->findOne($user->id);
+
+        return $stored && $stored->needsEmailValidation() && self::isInGrace($stored)
+            ? self::formatDeadline($stored)
+            : null;
+    }
+
+    public static function formatDeadline($user): string
+    {
+        $deadline = UserMetadata::of($user)->getEmailValidationDeadline();
+
+        return null === $deadline ? '' : date('d.m.Y', $deadline);
     }
 
     /**
@@ -71,7 +154,13 @@ final class EmailVerification
      */
     public static function markValidated($user): void
     {
-        UserMetadata::of($user)->setEmailValidated(true)->setEmailValidationCode(null);
+        $metadata = UserMetadata::of($user)->setEmailValidated(true)->setEmailValidationCode(null);
+        if (null !== $metadata->getEmailValidationDeadline()) {
+            $metadata->setEmailValidationDeadline(null);
+        }
+        if (null !== $metadata->getEmailValidationSentAt()) {
+            $metadata->setEmailValidationSentAt(null);
+        }
     }
 
     /**
@@ -91,7 +180,10 @@ final class EmailVerification
      */
     public static function send($user): void
     {
-        UserNotifications::attempt($user, UserNotifications::VERIFY_EMAIL);
+        UserNotifications::attempt(
+            $user,
+            self::isInGrace($user) ? UserNotifications::VERIFY_EXISTING_EMAIL : UserNotifications::VERIFY_EMAIL
+        );
     }
 
     /**
@@ -102,7 +194,7 @@ final class EmailVerification
         if (!$user->needsEmailValidation()) {
             return;
         }
-        $sentAt = self::expiresAt($user) - self::expires();
+        $sentAt = UserMetadata::of($user)->getEmailValidationSentAt() ?? self::expiresAt($user) - self::expires();
         $wait = (int) ConfigHelper::get('email_verification.resend_after', self::RESEND_AFTER);
         if (time() - $sentAt < $wait) {
             return;
@@ -111,6 +203,17 @@ final class EmailVerification
         self::newCode($user);
         if (self::saveIfUnchanged($user)) {
             self::send($user);
+        }
+    }
+
+    /**
+     * For a user who was refused with the right password, and whose link does not work anymore.
+     */
+    public static function resendIfExpired($user): void
+    {
+        $stored = $user->getManager()->findOne($user->id);
+        if ($stored && self::expiresAt($stored) < time()) {
+            self::resend($stored);
         }
     }
 
@@ -247,7 +350,10 @@ final class EmailVerification
     private static function newCode($user): void
     {
         $code = bin2hex(random_bytes(32));
-        UserMetadata::of($user)->setEmailValidationCode((time() + self::expires()) . '.' . self::hash($user, $code));
+        $metadata = UserMetadata::of($user);
+        // The link of a user from before works until the deadline
+        $expiresAt = max(time() + self::expires(), (int) $metadata->getEmailValidationDeadline());
+        $metadata->setEmailValidationCode($expiresAt . '.' . self::hash($user, $code))->setEmailValidationSentAt(time());
         $user->setEmailValidationLinkCode($code);
     }
 
