@@ -66,6 +66,18 @@ class ModelsHelper
     }
 
     /**
+     * The users of the application: its "users", unless config/hello.php names another repository.
+     *
+     * @return \Nip\Records\AbstractModels\RecordManager
+     */
+    public static function users()
+    {
+        $class = ConfigHelper::get('repositories.' . UserRepositoryInterface::class);
+
+        return ModelLocator::get(!empty($class) && class_exists($class) ? $class : 'users');
+    }
+
+    /**
      * @return array
      */
     public static function repositories()
@@ -78,7 +90,7 @@ class ModelsHelper
      */
     public static function reset()
     {
-        return static::$resolved =[];
+        return static::$resolved = [];
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ByTIC\Hello\Modules\AbstractModule\Forms\Users;
 
+use ByTIC\Hello\EmailVerification\EmailVerification;
 use ByTIC\Hello\Notifications\UserNotifications;
 use ByTIC\Hello\Passwords\ResetToken;
 
@@ -64,6 +65,10 @@ trait ResetPasswordFormTrait
             $this->addError(translator()->trans('hello-password.messages.invalid'));
 
             return false;
+        }
+        // The link came by e-mail, so the address is right, unless it was changed in this moment
+        if (!$user->hasValidatedEmail()) {
+            EmailVerification::confirm($user);
         }
         $user->update();
         UserNotifications::notify($user, UserNotifications::PASSWORD_CHANGED);

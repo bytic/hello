@@ -1,6 +1,20 @@
 # Changelog
 
-## 2.1.0 - Unreleased
+## 2.2.0 - Unreleased
+
+### Added
+
+- `email_verification` in `config/hello.php`: the user confirms the e-mail address with a link, before the first sign-in
+  (`required`) or later (`reminder`). It is off by default. `VerifyEmailControllerTrait` is the page for it.
+- A migration that adds the JSON column `metadata`, empty at first, to the table of the users, if there is none.
+- The trait `HasMetadata`, which `UserTrait` has: `$user->metadata` is a `UserMetadata` object that is saved in that
+  column. It extends `Metadata` of bytic/data-objects.
+
+### Fixed
+
+- A token without scopes stopped the next sign-in of its user if the column `scopes` was NULL.
+
+## 2.1.0 - 2027-01-01
 
 ### Added
 

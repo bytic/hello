@@ -53,8 +53,8 @@ final class ResetToken
     }
 
     /**
-     * Saves the new password in one step, and only if the old one is still there. So of two requests with the same link
-     * at the same time, one fails.
+     * Saves the new password in one step, and only if the old one and the address of the link are still there. So of two
+     * requests with the same link at the same time, one fails.
      */
     public static function replacePassword($user, string $old): bool
     {
@@ -63,6 +63,7 @@ final class ResetToken
         $query->data(['password' => $user->password]);
         $query->where('`id` = ?', $user->id);
         $query->where("COALESCE(`password`, '') = ?", $old);
+        $query->where("COALESCE(`email`, '') = ?", (string) $user->email);
         $query->execute();
 
         return 1 === (int) $manager->getDB()->getAdapter()->affectedRows();

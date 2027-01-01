@@ -68,7 +68,8 @@ class Token extends AbstractToken implements AccessTokenEntityInterface
             $this->addScopesFromString($scopes);
             return;
         }
-        $this->scopes = $scopes;
+        // A token without scopes can have NULL in the database
+        $this->scopes = $scopes ?? [];
     }
 
     /**

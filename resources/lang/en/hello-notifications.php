@@ -24,4 +24,10 @@ return [
     'hello-notifications.accountCreated.subject' => 'Welcome, {{user.name}}',
     'hello-notifications.accountCreated.content' => '<p>Hello {{user.name}},</p>'
         . '<p>Your account is ready. Sign in with the e-mail address {{user.email}}.</p>',
+
+    'hello-notifications.verifyEmail.subject' => 'Confirm your e-mail address',
+    'hello-notifications.verifyEmail.content' => '<p>Hello {{user.name}},</p>'
+        . '<p>Confirm that {{user.email}} is your e-mail address:</p>'
+        . '<p><a href="{{verify.url}}">Confirm my address</a></p>'
+        . '<p>The link works for {{verify.hours}} hours. If you did not make this account, ignore this e-mail.</p>',
 ];

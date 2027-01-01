@@ -33,6 +33,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | E-mail verification.
+    |--------------------------------------------------------------------------
+    |
+    | "required" refuses the sign-in until the user opens the link that was sent
+    | to the address. "reminder" lets the user in, and the application can check
+    | $user->needsEmailValidation(). Both need the migrations of hello, app.url,
+    | a page with VerifyEmailControllerTrait and the route below. The times are
+    | in seconds.
+    |
+    */
+    'email_verification' => [
+        'mode' => 'off',
+        'expires' => 86400,
+        'resend_after' => 60,
+        'route' => 'frontend.verify_email',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | E-mails to users.
     |--------------------------------------------------------------------------
     |

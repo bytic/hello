@@ -2,6 +2,8 @@
 
 namespace ByTIC\Hello\Modules\AbstractModule\Controllers\Traits;
 
+use ByTIC\Hello\Utility\ConfigHelper;
+
 /**
  * Trait AbstractAuthenticationControllerTrait
  * @package ByTIC\Hello\Modules\AbstractModule\Controllers\Traits
@@ -41,6 +43,7 @@ trait AbstractAuthenticationControllerTrait
      */
     protected function doSuccessRedirect($type = null)
     {
+        $this->redirectToVerifyEmail($this->_getUser());
         if ($this->getConnectDisplay() !== null) {
             $this->redirectToConnectDone();
         }
@@ -51,6 +54,37 @@ trait AbstractAuthenticationControllerTrait
             $this->getRedirectURL(),
             'success',
             'index'
+        );
+    }
+
+    /**
+     * Somebody with the right password who still has to confirm the e-mail address is not signed in.
+     *
+     * @param mixed $user
+     */
+    protected function redirectToVerifyEmail($user): void
+    {
+        if (
+            !is_object($user)
+            || !method_exists($user, 'isBlockedByEmailValidation')
+            || $user->authenticated()
+            || !$user->isBlockedByEmailValidation()
+        ) {
+            return;
+        }
+        $this->flashRedirect(
+            translator()->trans('hello-email.messages.needed'),
+            $this->verifyEmailUrl(),
+            'info',
+            'verify_email'
+        );
+    }
+
+    protected function verifyEmailUrl(): string
+    {
+        return $this->Url()->assemble(
+            ConfigHelper::get('email_verification.route', 'frontend.verify_email'),
+            array_filter($this->getAuthenticationVariables())
         );
     }
 

@@ -24,4 +24,10 @@ return [
     'hello-notifications.accountCreated.subject' => 'Bine ai venit, {{user.name}}',
     'hello-notifications.accountCreated.content' => '<p>Bună, {{user.name}},</p>'
         . '<p>Contul tău este gata. Te poți autentifica cu adresa de e-mail {{user.email}}.</p>',
+
+    'hello-notifications.verifyEmail.subject' => 'Confirmă adresa de e-mail',
+    'hello-notifications.verifyEmail.content' => '<p>Bună, {{user.name}},</p>'
+        . '<p>Confirmă că {{user.email}} este adresa ta de e-mail:</p>'
+        . '<p><a href="{{verify.url}}">Confirmă adresa</a></p>'
+        . '<p>Linkul poate fi folosit timp de {{verify.hours}} ore. Dacă nu ai creat tu acest cont, ignoră acest e-mail.</p>',
 ];
