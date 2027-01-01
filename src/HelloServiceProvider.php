@@ -2,6 +2,7 @@
 
 namespace ByTIC\Hello;
 
+use ByTIC\Hello\Notifications\UserNotifications;
 use ByTIC\Hello\Oauth\Routes\RouteRegistrar;
 use ByTIC\Hello\Oauth\ServiceProvider\Traits\AuthorizationServerTrait;
 use ByTIC\Hello\Oauth\ServiceProvider\Traits\RepositoriesTrait;
@@ -49,11 +50,12 @@ class HelloServiceProvider extends AbstractSignatureServiceProvider implements B
 
         $this->registerResources();
         $this->registerMigrations();
+        UserNotifications::register();
     }
 
     protected function registerMigrations()
     {
-        $container= $this->getContainer();
+        $container = $this->getContainer();
         if ($container->has('migrations.migrator') === false) {
             return;
         }
@@ -62,7 +64,7 @@ class HelloServiceProvider extends AbstractSignatureServiceProvider implements B
 
     protected function registerResources()
     {
-        $container= $this->getContainer();
+        $container = $this->getContainer();
         if ($container->has('translation.languages') === false) {
             return;
         }
@@ -74,7 +76,10 @@ class HelloServiceProvider extends AbstractSignatureServiceProvider implements B
         foreach ($languages as $language) {
             $path = $folder . $language;
             if (is_dir($path)) {
-                $translator->addResource('php', $path, $language);
+                // First, so that the application can change a text in its own files
+                method_exists($translator, 'prependResource')
+                    ? $translator->prependResource('php', $path, $language)
+                    : $translator->addResource('php', $path, $language);
             }
         }
     }

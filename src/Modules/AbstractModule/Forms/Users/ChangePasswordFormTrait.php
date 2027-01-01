@@ -2,6 +2,8 @@
 
 namespace ByTIC\Hello\Modules\AbstractModule\Forms\Users;
 
+use ByTIC\Hello\Notifications\UserNotifications;
+
 /**
  * Trait ChangePasswordFormTrait
  * @package ByTIC\Hello\Modules\AbstractModule\Forms\Users
@@ -77,6 +79,7 @@ trait ChangePasswordFormTrait
         $this->getModel()->new_password = $this->getElement('password_new')->getValue();
         $this->getModel()->hashPassword();
         $this->getModel()->update();
+        UserNotifications::notify($this->getModel(), UserNotifications::PASSWORD_CHANGED);
 
         return true;
     }

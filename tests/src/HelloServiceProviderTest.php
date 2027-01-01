@@ -9,7 +9,9 @@ use League\OAuth2\Server\AuthorizationServer;
 use Mockery as m;
 use Nip\Config\Config;
 use Nip\Container\Container;
-
+use Nip\I18n\Loader\ArrayLoader;
+use Nip\I18n\Loader\PhpFileLoader;
+use Nip\I18n\Translator;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
@@ -55,5 +57,24 @@ class HelloServiceProviderTest extends AbstractTest
             ],
             $router->matchRequest($request)
         );
+    }
+
+    public function testTheTranslationsOfTheApplicationWin()
+    {
+        $translator = new Translator('en');
+        $translator->addLoader('php', new PhpFileLoader());
+        $translator->addLoader('array', new ArrayLoader());
+        $translator->addResource('array', ['hello-password.labels.new' => 'Mine'], 'en');
+
+        $container = new Container();
+        $container->set('router', new Router(null, static fn () => new RouteCollection()));
+        $container->set('translation.languages', ['en']);
+        $container->set('translator', $translator);
+        $provider = new HelloServiceProvider();
+        $provider->setContainer($container);
+        $provider->boot();
+
+        self::assertSame('Mine', $translator->trans('hello-password.labels.new'));
+        self::assertSame('Save the password', $translator->trans('hello-password.labels.submit'));
     }
 }

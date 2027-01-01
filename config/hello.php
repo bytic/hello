@@ -16,6 +16,38 @@ use League\OAuth2\Server\Repositories\UserRepositoryInterface;
 return [
     /*
     |--------------------------------------------------------------------------
+    | Forgotten password.
+    |--------------------------------------------------------------------------
+    |
+    | "link" sends a link to choose a new password. It needs APP_SECRET, a page
+    | with ResetPasswordControllerTrait and the route below. "password", which
+    | is what an application without this key has, changes the password and
+    | sends the new one.
+    |
+    */
+    'password_recovery' => [
+        'method' => 'password',
+        'expires' => 3600,
+        'route' => 'frontend.reset_password',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | E-mails to users.
+    |--------------------------------------------------------------------------
+    |
+    | They need bytic/notifier-builder. An admin edits them in its tables. Without
+    | those tables, the texts come from the translations. "locale" is the language
+    | of the texts that notifier-builder puts in the tables, or null for that of
+    | the application.
+    |
+    */
+    'notifications' => [
+        'locale' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Key path.
     |--------------------------------------------------------------------------
     |

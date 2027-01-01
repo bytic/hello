@@ -42,6 +42,12 @@ class RouteRegistrar
     {
         $route = new Route("/oauth/keys", ["controller" => KeysController::class, "action" => "index"]);
         $route->setName('oauth.keys');
-        $this->routes->prependRoute($route);
+
+        // First, and with the names of the others: prependRoute() fails if one is a plain route of Symfony
+        $others = $this->routes->all();
+        $this->routes->add('oauth.keys', $route);
+        foreach ($others as $name => $other) {
+            $this->routes->add($name, $other);
+        }
     }
 }

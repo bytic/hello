@@ -6,7 +6,7 @@ Auth Module for bytic framework
 [![Latest Unstable Version](https://poser.pugx.org/bytic/hello/v/unstable)](https://packagist.org/packages/bytic/hello)
 [![Software License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE)
 
-[![Build Status](https://img.shields.io/travis/bytic/hello/master.svg?style=flat-square)](https://travis-ci.org/bytic/framework)
+[![Tests](https://github.com/bytic/hello/actions/workflows/tests.yml/badge.svg)](https://github.com/bytic/hello/actions/workflows/tests.yml)
 [![Quality Score](https://img.shields.io/scrutinizer/g/bytic/hello.svg?style=flat-square)](https://scrutinizer-ci.com/g/bytic/hello)
 [![StyleCI](https://styleci.io/repos/175367650/shield?branch=master)](https://styleci.io/repos/175367650)
 [![Total Downloads](https://img.shields.io/packagist/dt/bytic/hello.svg?style=flat-square)](https://packagist.org/packages/bytic/hello)
@@ -15,6 +15,105 @@ Auth Module for bytic framework
 * https://github.com/rhertogh/yii2-oauth2-server/tree/master
 * https://github.com/bshaffer/oauth2-server-php
 * https://github.com/authbucket/oauth2-php
+
+## E-mails to users
+
+With [bytic/notifier-builder](https://github.com/bytic/notifier-builder) 2.2 the application sends these e-mails without
+code of its own, in the layout of [bytic/mail-templates](https://github.com/bytic/mail-templates):
+
+| Topic of `users` | Class in `ByTIC\Hello\Notifications\Users` | When | At first |
+|---|---|---|---|
+| `recoverPassword` | `RecoverPasswordNotification` | the user forgot the password and gets a new one (method `password`) | on |
+| `resetPassword` | `ResetPasswordNotification` | the user forgot the password and gets a link to choose one (method `link`) | on |
+| `accountPasswordChanged` | `PasswordChangedNotification` | the user changed the password | off |
+| `accountCreated` | `AccountCreatedNotification` | the user made an account | off |
+
+```sh
+composer require bytic/notifier-builder:^2.2
+```
+
+The model of the users has `UserTrait`, and `HelloServiceProvider` is among the providers. hello has no tables of its own
+for this. It uses those of notifier-builder:
+
+- **With the tables**, each e-mail is a topic in `notifications-topics`, linked to its class. An admin edits its text and
+  turns it on or off. notifier-builder creates a missing topic when its e-mail is first needed. To have all four from the
+  start, run `php vendor/bin/bytic notifier-builder:topics:sync`. Neither changes a text that is there already.
+- **Without them**, the e-mails have the generic texts of the translations, in the language of the visitor.
+
+An application that has the class `User_Email_Recover` keeps sending that one. Delete the class to use the new e-mail.
+
+### A link instead of a new password
+
+This is the recommended way: no password is in an e-mail, and nobody can change the password of somebody else by asking for
+a new one. In `config/hello.php`:
+
+```php
+'password_recovery' => ['method' => 'link', 'expires' => 3600],
+```
+
+1. Set `APP_SECRET` in the environment and `app.url` in `config/app.php`. The link never uses the host of the request,
+   which a visitor can fake.
+2. Add the page, next to that of `RecoverControllerTrait`:
+
+   ```php
+   class ResetPasswordController extends AbstractAuthenticationController
+   {
+       use ResetPasswordControllerTrait;
+   }
+   ```
+
+3. Add its route, named `frontend.reset_password` (or the name in `password_recovery.route`).
+4. Change the text `recoverPassword.success` of the users, if it says that a new password was sent.
+
+The link works once and until it expires. Nothing about it is stored. For a form of the application, use
+`ResetPasswordFormTrait` in it and override `newResetPasswordForm()` in the controller.
+
+### Change the e-mails
+
+- **The texts, and which ones are sent**: in the administration pages of notifier-builder, at
+  `/admin/notifications-topics`. Its guide has the three controllers to add.
+- **The generic texts**, which are also the first ones in the tables: in the translations of the application, in English
+  and Romanian here. The keys are in `resources/lang/en/hello-notifications.php`:
+
+  ```php
+  'hello-notifications.accountCreated.subject' => 'Welcome to our shop',
+  ```
+
+  The tables keep one language, that of `app.locale.default` or `hello.notifications.locale`.
+- **What is on at first**, and always without the tables: in `config/notifier-builder.php`. A `subject` or `content` there
+  wins over the translations.
+
+  ```php
+  'topics' => ['users' => ['accountCreated' => ['user' => ['active' => true]]]],
+  ```
+
+- **The values in the texts**: `{{user.name}}`, `{{user.email}}`, `{{site.name}}`, `{{site.url}}`, `{{reset.url}}` and
+  `{{reset.minutes}}`, and `{{user.password}}` only in `recoverPassword`. Add others in the model:
+
+  ```php
+  public static function notificationMergeFields(): array
+  {
+      return ['user.phone' => static fn (self $user) => $user->phone] + self::helloMergeFields();
+  }
+  ```
+
+- **The layout**, with the logo and the links: `config/mail-templates.php`.
+- **The class**, for another channel or other values. Extend the one of hello and give it the name that notifier-builder
+  looks for:
+
+  ```php
+  namespace App\Notifications\Users\AccountCreated;
+
+  class UsersNotification extends \ByTIC\Hello\Notifications\Users\AccountCreatedNotification
+  {
+  }
+  ```
+
+  Or keep any name and link it in `config/notifier-builder.php`:
+  `'users' => ['accountCreated' => ['user' => ['notification' => WelcomeNotification::class]]]`.
+
+If the channel stores the e-mails in the database, such as `emailDb`, the new password or the link is there too. Delete old
+e-mails regularly.
 
 ## Login box for other applications
 
