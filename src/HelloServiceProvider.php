@@ -55,7 +55,7 @@ class HelloServiceProvider extends AbstractSignatureServiceProvider implements B
 
     protected function registerMigrations()
     {
-        $container= $this->getContainer();
+        $container = $this->getContainer();
         if ($container->has('migrations.migrator') === false) {
             return;
         }
@@ -64,7 +64,7 @@ class HelloServiceProvider extends AbstractSignatureServiceProvider implements B
 
     protected function registerResources()
     {
-        $container= $this->getContainer();
+        $container = $this->getContainer();
         if ($container->has('translation.languages') === false) {
             return;
         }
