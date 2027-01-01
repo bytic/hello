@@ -9,10 +9,7 @@ use ByTIC\Hello\Notifications\Users\PasswordChangedNotification;
 use ByTIC\Hello\Notifications\Users\RecoverPasswordNotification;
 use ByTIC\Hello\Notifications\Users\ResetPasswordNotification;
 use ByTIC\Hello\Utility\ConfigHelper;
-use ByTIC\Hello\Utility\PathHelper;
 use ByTIC\NotifierBuilder\NotifierBuilder;
-use ByTIC\NotifierBuilder\Topics\Actions\SyncTopics;
-use ByTIC\NotifierBuilder\Utility\PackageConfig;
 use Nip\Container\Container;
 use Psr\Log\LoggerInterface;
 
@@ -56,33 +53,17 @@ final class UserNotifications
     }
 
     /**
-     * Puts the e-mails in the database, where an admin edits them. What is there already stays.
-     *
-     * @return string[] What was created
-     */
-    public static function createInDatabase(): array
-    {
-        if (!self::available()) {
-            return [];
-        }
-        self::register();
-        // With the changes of the application
-        $users = array_intersect_key(PackageConfig::topics()['users'] ?? [], self::topics()['users']);
-
-        return SyncTopics::from(['users' => $users])->handle();
-    }
-
-    /**
-     * The first texts. The application changes them in config/notifier-builder.php, and an admin in the administration.
+     * The topics with their first texts, which come from the translations. The application changes them in
+     * config/notifier-builder.php. notifier-builder puts them in its tables, where an admin edits them.
      *
      * @return array<string, array<string, mixed>>
      */
     public static function topics(): array
     {
         $topics = [];
-        foreach (self::texts() as $trigger => $text) {
-            $topics[$trigger] = ['user' => $text + [
-                'notification' => self::CLASSES[$trigger],
+        foreach (self::CLASSES as $trigger => $class) {
+            $topics[$trigger] = ['user' => NotificationTexts::get($trigger, self::locale()) + [
+                'notification' => $class,
                 'active' => !in_array($trigger, self::OPTIONAL, true),
             ]];
         }
@@ -97,7 +78,7 @@ final class UserNotifications
      */
     public static function deliver($user, string $trigger): int
     {
-        $sent = NotifierBuilder::deliver($user, $trigger);
+        $sent = self::send($user, $trigger);
         if (0 === $sent) {
             throw new \RuntimeException(sprintf(
                 'The notification "%s %s" has no active recipient, so no e-mail was sent. '
@@ -119,21 +100,20 @@ final class UserNotifications
             return;
         }
         try {
-            NotifierBuilder::deliver($user, $trigger);
+            self::send($user, $trigger);
         } catch (\Throwable $error) {
             self::log($trigger, $error);
         }
     }
 
     /**
-     * @return array<string, array{subject: string, content: string}>
+     * The text of the database, or the translation if the application does not have the tables of notifier-builder.
      */
-    private static function texts(): array
+    private static function send($user, string $trigger): int
     {
-        $texts = require PathHelper::basePath('/resources/notifications/en.php');
-        $file = PathHelper::basePath('/resources/notifications/' . basename(self::locale()) . '.php');
-
-        return is_file($file) ? array_replace($texts, require $file) : $texts;
+        return GenericDelivery::isNeeded()
+            ? GenericDelivery::send($user, $trigger)
+            : NotifierBuilder::deliver($user, $trigger);
     }
 
     /**
@@ -146,7 +126,7 @@ final class UserNotifications
             $locale = config('app.locale.default');
         }
 
-        return is_string($locale) && '' !== $locale ? strtolower(substr($locale, 0, 2)) : 'en';
+        return is_string($locale) && '' !== $locale ? $locale : 'en';
     }
 
     private static function log(string $trigger, \Throwable $error): void

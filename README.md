@@ -28,21 +28,17 @@ code of its own, in the layout of [bytic/mail-templates](https://github.com/byti
 | `accountPasswordChanged` | `PasswordChangedNotification` | the user changed the password | off |
 | `accountCreated` | `AccountCreatedNotification` | the user made an account | off |
 
-Each one is a topic in `notifications-topics`, linked to its class, so an admin edits their texts and turns them on or off.
-
 ```sh
 composer require bytic/notifier-builder:^2.2
 ```
 
-The model of the users has `UserTrait`, and `HelloServiceProvider` is among the providers. Then run the migrations, which
-put the four e-mails in the database:
+The model of the users has `UserTrait`, and `HelloServiceProvider` is among the providers. hello has no tables of its own
+for this. It uses those of notifier-builder:
 
-```sh
-php vendor/bin/bytic migrations:migrate
-```
-
-If the migrations of hello ran before the application had notifier-builder, run
-`php vendor/bin/bytic notifier-builder:topics:sync` once. Neither changes a text that is there already.
+- **With the tables**, each e-mail is a topic in `notifications-topics`, linked to its class. An admin edits its text and
+  turns it on or off. notifier-builder creates a missing topic when its e-mail is first needed. To have all four from the
+  start, run `php vendor/bin/bytic notifier-builder:topics:sync`. Neither changes a text that is there already.
+- **Without them**, the e-mails have the generic texts of the translations, in the language of the visitor.
 
 An application that has the class `User_Email_Recover` keeps sending that one. Delete the class to use the new e-mail.
 
@@ -76,17 +72,21 @@ The link works once and until it expires. Nothing about it is stored. For a form
 
 - **The texts, and which ones are sent**: in the administration pages of notifier-builder, at
   `/admin/notifications-topics`. Its guide has the three controllers to add.
-- **The first texts**, before the migrations run: in `config/notifier-builder.php`.
+- **The generic texts**, which are also the first ones in the tables: in the translations of the application, in English
+  and Romanian here. The keys are in `resources/lang/en/hello-notifications.php`:
 
   ```php
-  'topics' => [
-      'users' => [
-          'accountCreated' => ['user' => ['subject' => 'Welcome to our shop', 'active' => true]], // the content stays
-      ],
-  ],
+  'hello-notifications.accountCreated.subject' => 'Welcome to our shop',
   ```
 
-  They are in English or Romanian, by `app.locale.default` or `hello.notifications.locale`.
+  The tables keep one language, that of `app.locale.default` or `hello.notifications.locale`.
+- **What is on at first**, and always without the tables: in `config/notifier-builder.php`. A `subject` or `content` there
+  wins over the translations.
+
+  ```php
+  'topics' => ['users' => ['accountCreated' => ['user' => ['active' => true]]]],
+  ```
+
 - **The values in the texts**: `{{user.name}}`, `{{user.email}}`, `{{site.name}}`, `{{site.url}}`, `{{reset.url}}` and
   `{{reset.minutes}}`, and `{{user.password}}` only in `recoverPassword`. Add others in the model:
 

@@ -36,9 +36,10 @@ return [
     | E-mails to users.
     |--------------------------------------------------------------------------
     |
-    | They need bytic/notifier-builder. The migrations put them in the database,
-    | and an admin edits them and turns them on or off. The first texts are in
-    | the language "locale", or in that of the application if it is null.
+    | They need bytic/notifier-builder. An admin edits them in its tables. Without
+    | those tables, the texts come from the translations. "locale" is the language
+    | of the texts that notifier-builder puts in the tables, or null for that of
+    | the application.
     |
     */
     'notifications' => [

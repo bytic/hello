@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ByTIC\Hello\Tests\Notifications;
 
+use ByTIC\Hello\Notifications\GenericDelivery;
+use ByTIC\Hello\Notifications\NotificationTexts;
 use ByTIC\Hello\Notifications\UserNotifications;
 use ByTIC\Hello\Tests\AbstractTest;
 use ByTIC\Hello\Tests\Fixtures\Models\Users\User;
@@ -11,6 +13,11 @@ use ByTIC\Hello\Utility\ConfigHelper;
 use ByTIC\NotifierBuilder\Notifications\NotificationFactory;
 use ByTIC\NotifierBuilder\Topics\PackageTopics;
 use Nip\Config\Config;
+use Nip\Container\Container;
+use Nip\Database\Adapters\MySQLi;
+use Nip\I18n\Loader\ArrayLoader;
+use Nip\I18n\Translator;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class UserNotificationsTest extends AbstractTest
 {
@@ -59,10 +66,10 @@ class UserNotificationsTest extends AbstractTest
     public function testEachLanguageHasTheSameTextsAndFields(): void
     {
         $fields = static function (string $locale): array {
-            $texts = require dirname(__DIR__, 3) . '/resources/notifications/' . $locale . '.php';
+            $texts = require dirname(__DIR__, 3) . '/resources/lang/' . $locale . '/hello-notifications.php';
 
-            return array_map(static function (array $text): array {
-                preg_match_all('/\{\{([\w.]+)\}\}/', implode(' ', $text), $found);
+            return array_map(static function (string $text): array {
+                preg_match_all('/\{\{([\w.]+)\}\}/', $text, $found);
                 sort($found[1]);
 
                 return $found[1];
@@ -97,6 +104,45 @@ class UserNotificationsTest extends AbstractTest
         }
         self::assertStringContainsString('"accountCreated" was not sent', (string) file_get_contents($log));
         unlink($log);
+    }
+
+    public function testTheApplicationCanTranslateAGenericText(): void
+    {
+        $translator = new Translator('ro');
+        $translator->addLoader('array', new ArrayLoader());
+        $translator->addResource('array', ['hello-notifications.accountCreated.subject' => 'Salut'], 'ro');
+        Container::getInstance()->set('translator', $translator);
+        try {
+            self::assertSame('Salut', NotificationTexts::get('accountCreated')['subject']);
+            self::assertSame('Alege o parolă nouă', NotificationTexts::get('resetPassword')['subject']);
+            self::assertSame('Choose a new password', NotificationTexts::get('resetPassword', 'en')['subject']);
+        } finally {
+            Container::getInstance()->remove('translator');
+        }
+    }
+
+    #[DataProvider('tables')]
+    public function testTheTranslationsAreForAnApplicationWithoutTheTables(array $tables, bool $generic): void
+    {
+        $adapter = \Mockery::mock(MySQLi::class)->makePartial();
+        $adapter->shouldReceive('getTables')->andReturn(array_fill_keys($tables, ['type' => 'table']));
+        $connection = app('db')->connection('main');
+        $before = $connection->getAdapter();
+        $connection->setAdapter($adapter);
+        try {
+            self::assertSame($generic, GenericDelivery::isNeeded());
+        } finally {
+            $connection->setAdapter($before);
+        }
+    }
+
+    public static function tables(): array
+    {
+        return [
+            'none' => [['users'], true],
+            'some' => [['notifications-topics', 'users'], true],
+            'all' => [['notifications-topics', 'notifications-recipients', 'notifications-templates'], false],
+        ];
     }
 
     private function configure(array $config): void

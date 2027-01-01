@@ -76,7 +76,10 @@ class HelloServiceProvider extends AbstractSignatureServiceProvider implements B
         foreach ($languages as $language) {
             $path = $folder . $language;
             if (is_dir($path)) {
-                $translator->addResource('php', $path, $language);
+                // First, so that the application can change a text in its own files
+                method_exists($translator, 'prependResource')
+                    ? $translator->prependResource('php', $path, $language)
+                    : $translator->addResource('php', $path, $language);
             }
         }
     }
