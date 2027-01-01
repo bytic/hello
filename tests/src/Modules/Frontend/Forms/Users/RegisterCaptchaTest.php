@@ -67,7 +67,7 @@ final class CaptchaRegistrationForm extends Form
     public function __construct(private readonly CaptchaManager $manager)
     {
         parent::__construct();
-        $this->initRegisterFormRecapcha();
+        $this->initRegisterFormCaptcha();
     }
 
     protected function getCaptchaManager(): CaptchaManager

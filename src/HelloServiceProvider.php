@@ -2,6 +2,7 @@
 
 namespace ByTIC\Hello;
 
+use ByTIC\Hello\Notifications\UserNotifications;
 use ByTIC\Hello\Oauth\Routes\RouteRegistrar;
 use ByTIC\Hello\Oauth\ServiceProvider\Traits\AuthorizationServerTrait;
 use ByTIC\Hello\Oauth\ServiceProvider\Traits\RepositoriesTrait;
@@ -49,6 +50,7 @@ class HelloServiceProvider extends AbstractSignatureServiceProvider implements B
 
         $this->registerResources();
         $this->registerMigrations();
+        UserNotifications::register();
     }
 
     protected function registerMigrations()

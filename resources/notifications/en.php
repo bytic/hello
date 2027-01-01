@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'recoverPassword' => [
+        'subject' => 'Your new password',
+        'content' => '<p>Hello {{user.name}},</p>'
+            . '<p>You asked for a new password for your account {{user.email}}. It is:</p>'
+            . '<p><strong>{{user.password}}</strong></p>'
+            . '<p>Please change it after you sign in.</p>',
+    ],
+    'resetPassword' => [
+        'subject' => 'Choose a new password',
+        'content' => '<p>Hello {{user.name}},</p>'
+            . '<p>Somebody asked to reset the password of your account {{user.email}}. If it was you, choose a new one:</p>'
+            . '<p><a href="{{reset.url}}">Choose a new password</a></p>'
+            . '<p>The link works once, for {{reset.minutes}} minutes.</p>'
+            . '<p>If it was not you, ignore this e-mail. Your password stays the same.</p>',
+    ],
+    'passwordChanged' => [
+        'subject' => 'Your password was changed',
+        'content' => '<p>Hello {{user.name}},</p>'
+            . '<p>The password of your account {{user.email}} was changed.</p>'
+            . '<p>If it was not you, reset your password now and contact us.</p>',
+    ],
+    'registered' => [
+        'subject' => 'Welcome, {{user.name}}',
+        'content' => '<p>Hello {{user.name}},</p>'
+            . '<p>Your account is ready. Sign in with the e-mail address {{user.email}}.</p>',
+    ],
+];

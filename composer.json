@@ -23,7 +23,7 @@
   },
   "require": {
     "ext-json": "*",
-    "bytic/package-base": "^1.0",
+    "bytic/package-base": "^1.0|^2.0",
     "bytic/actions": "^1.0|^2.0|dev-main",
     "bytic/auth": "^1.0|^2.0.3",
     "bytic/translation": "^1.0|^2.0",
@@ -39,7 +39,11 @@
   },
   "require-dev": {
     "bytic/migrations": "^0.13",
+    "bytic/notifier-builder": "^2.2",
     "bytic/phpqatools": "^1.0"
+  },
+  "suggest": {
+    "bytic/notifier-builder": "To send the e-mails to users, such as the one for a forgotten password (^2.2)"
   },
   "minimum-stability": "dev",
   "prefer-stable": true,

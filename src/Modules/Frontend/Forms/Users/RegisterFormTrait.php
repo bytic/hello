@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ByTIC\Hello\Modules\Frontend\Forms\Users;
 
+use ByTIC\Hello\Notifications\UserNotifications;
 use ByTIC\OmniCaptcha\Forms\FormHasCaptchaTrait;
 use Nip\Records\Locator\ModelLocator;
 
@@ -32,7 +33,7 @@ trait RegisterFormTrait
         $this->intiRegisterFormBaseFields();
         $this->initRegisterFormTosField();
         $this->initRegisterFormNewsletterField();
-        $this->initOmniCaptcha();
+        $this->initRegisterFormCaptcha();
 
         $this->addButton('save', translator()->trans('submit'));
     }
@@ -58,6 +59,7 @@ trait RegisterFormTrait
         $this->saveToModel();
 
         $this->getModel()->register();
+        UserNotifications::notify($this->getModel(), UserNotifications::REGISTERED);
         $this->getModel()->doAuthentication();
     }
 
@@ -137,6 +139,17 @@ trait RegisterFormTrait
      */
     protected function initRegisterFormNewsletterField(): void
     {
+    }
+
+    /**
+     * Without a key there is no captcha to solve, and a field for it would refuse every registration.
+     */
+    protected function initRegisterFormCaptcha(): void
+    {
+        $manager = $this->getCaptchaManager();
+        if ($manager->isEnabled() && $manager->getSiteKey()) {
+            $this->initOmniCaptcha();
+        }
     }
 
     /**
