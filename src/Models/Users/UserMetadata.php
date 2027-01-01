@@ -15,14 +15,14 @@ use ByTIC\DataObjects\Casts\Metadata\Metadata;
  */
 class UserMetadata extends Metadata
 {
-    /** False until the user confirms the address. Any other value, or none, is for a user who has nothing to confirm. */
+    /** False until the user confirms the address. Any other value, or none, is for who has nothing to confirm. */
     public const EMAIL_VALIDATED = 'emailValidated';
 
     /** When the last link expires and the hash of its code. Who reads the database cannot confirm. */
     public const EMAIL_VALIDATION_CODE = 'emailValidationCode';
 
     /**
-     * Also for a user whose application has another cast for the column, such as "array". What changes here changes there.
+     * Also for a user whose application has another cast for the column, such as "array". A change here is also there.
      */
     public static function of($user): self
     {

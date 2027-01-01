@@ -10,6 +10,7 @@ use ByTIC\Hello\HelloServiceProvider;
 use ByTIC\Hello\Models\Users\UserMetadata;
 use ByTIC\Hello\Tests\AbstractTest;
 use ByTIC\Hello\Tests\Fixtures\Models\Users\User;
+use ByTIC\Hello\Tests\Fixtures\Models\Users\UserMetadataOfTheApp;
 use ByTIC\Hello\Utility\ConfigHelper;
 use Nip\Config\Config;
 use Nip\Container\Container;
@@ -152,13 +153,12 @@ class EmailVerificationTest extends AbstractTest
      */
     public function testAMetadataClassOfTheApplication(): void
     {
-        $own = new class extends UserMetadata {
-        };
         $user = new User();
-        $user->addCast('metadata', AsMetadataObject::class . ':json,' . $own::class);
+        $user->addCast('metadata', AsMetadataObject::class . ':json,' . UserMetadataOfTheApp::class);
+        $user->writeData(['id' => 7, 'metadata' => '{"newsletter":true}']);
 
         EmailVerification::markValidated($user);
-        self::assertInstanceOf($own::class, $user->metadata);
+        self::assertTrue($user->metadata->wantsNewsletter());
         self::assertTrue($user->metadata->get('emailValidated'));
     }
 
