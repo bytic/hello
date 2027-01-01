@@ -27,21 +27,18 @@ final class PasswordRecovery
     }
 
     /**
-     * The address starts with app.url if the application has it. The host of the request is a second choice, because
-     * who asks for the e-mail can send another host.
+     * The address starts with app.url and never with the host of the request: who asks for the e-mail of somebody else can
+     * send a host of their own, and would get the token.
      */
     public static function url($user): string
     {
-        $route = ConfigHelper::get('password_recovery.route', 'frontend.reset_password');
-        $parameters = ['token' => ResetToken::create($user)];
         $url = app()->has('config') ? (string) config('app.url') : '';
-        if (!preg_match('#^(https?://[^/]+)#i', $url, $host)) {
-            return app('router')->assembleFull($route, $parameters);
+        if (!preg_match('#^(https?://[^/?\#]+)#i', $url, $host)) {
+            throw new \LogicException('Set app.url in config/app.php, such as "https://example.com", to send links.');
         }
-        $path = app('router')->assemble($route, $parameters);
+        $route = ConfigHelper::get('password_recovery.route', 'frontend.reset_password');
+        $path = app('router')->assemble($route, ['token' => ResetToken::create($user)]);
 
-        return preg_match('#^https?://#i', $path)
-            ? (string) preg_replace('#^https?://[^/]+#i', $host[1], $path)
-            : $host[1] . '/' . ltrim($path, '/');
+        return $host[1] . '/' . ltrim((string) preg_replace('#^https?://[^/]+#i', '', $path), '/');
     }
 }

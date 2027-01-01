@@ -78,6 +78,13 @@ class ResetTokenTest extends AbstractTest
         PasswordRecovery::usesLink();
     }
 
+    public function testLinkNeedsTheAddressOfTheApplication(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('app.url');
+        PasswordRecovery::url($this->user());
+    }
+
     private function user(): User
     {
         $user = new User();

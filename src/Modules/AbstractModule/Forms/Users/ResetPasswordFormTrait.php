@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ByTIC\Hello\Modules\AbstractModule\Forms\Users;
 
 use ByTIC\Hello\Notifications\UserNotifications;
+use ByTIC\Hello\Passwords\ResetToken;
 
 /**
  * The form behind the link of the e-mail. The link proves who the user is, so there is no old password.
@@ -13,6 +14,8 @@ use ByTIC\Hello\Notifications\UserNotifications;
  */
 trait ResetPasswordFormTrait
 {
+    private bool $linkAlreadyUsed = false;
+
     public function init()
     {
         parent::init();
@@ -45,11 +48,23 @@ trait ResetPasswordFormTrait
         }
     }
 
+    public function processRequest()
+    {
+        return parent::processRequest() && !$this->linkAlreadyUsed;
+    }
+
     public function process()
     {
         $user = $this->getModel();
+        $passwordOfTheLink = (string) $user->password;
         $user->new_password = $this->getElement('password_new')->getValue();
         $user->hashPassword();
+        if (!ResetToken::replacePassword($user, $passwordOfTheLink)) {
+            $this->linkAlreadyUsed = true;
+            $this->addError(translator()->trans('hello-password.messages.invalid'));
+
+            return false;
+        }
         $user->update();
         UserNotifications::notify($user, UserNotifications::PASSWORD_CHANGED);
 

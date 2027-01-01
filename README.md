@@ -47,8 +47,8 @@ a new one. In `config/hello.php`:
 'password_recovery' => ['method' => 'link', 'expires' => 3600],
 ```
 
-1. Set `APP_SECRET` in the environment and `app.url` in `config/app.php`. Without `app.url` the link has the host of the
-   request, which a visitor can fake.
+1. Set `APP_SECRET` in the environment and `app.url` in `config/app.php`. The link never uses the host of the request,
+   which a visitor can fake.
 2. Add the page, next to that of `RecoverControllerTrait`:
 
    ```php

@@ -52,6 +52,22 @@ final class ResetToken
         return hash_equals(self::sign($user, (int) $parts[2], $secret), $parts[3]) ? $user : null;
     }
 
+    /**
+     * Saves the new password in one step, and only if the old one is still there. So of two requests with the same link
+     * at the same time, one fails.
+     */
+    public static function replacePassword($user, string $old): bool
+    {
+        $manager = $user->getManager();
+        $query = $manager->newUpdateQuery();
+        $query->data(['password' => $user->password]);
+        $query->where('`id` = ?', $user->id);
+        $query->where("COALESCE(`password`, '') = ?", $old);
+        $query->execute();
+
+        return 1 === (int) $manager->getDB()->getAdapter()->affectedRows();
+    }
+
     private static function sign($user, int $expires, string $secret): string
     {
         $payload = json_encode([
