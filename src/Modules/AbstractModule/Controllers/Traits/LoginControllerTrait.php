@@ -24,6 +24,9 @@ trait LoginControllerTrait
             if ($loginForm->processRequest()) {
                 $this->doSuccessRedirect();
             }
+            if (method_exists($this, 'redirectToVerifyEmail')) {
+                $this->redirectToVerifyEmail($loginForm->getModel());
+            }
         } else {
             if ($this->getRequest()->query->has('message')) {
                 $loginForm->addMessage($this->getRequest()->query->get('message'), 'info');

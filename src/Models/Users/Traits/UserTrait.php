@@ -3,6 +3,8 @@
 namespace ByTIC\Hello\Models\Users\Traits;
 
 use ByTIC\Auth\Models\Users\Traits\AbstractUserTrait;
+use ByTIC\Hello\EmailVerification\EmailVerification;
+use ByTIC\Hello\EmailVerification\MetadataColumn;
 use ByTIC\Hello\Models\Clients\PersonalAccess\ClientsManager;
 use ByTIC\Hello\Models\Traits\HasApiTokensTrait;
 use ByTIC\Hello\Models\Users\Resolvers\UsersResolvers;
@@ -23,11 +25,14 @@ use League\OAuth2\Server\Entities\Traits\EntityTrait;
 trait UserTrait
 {
     use AbstractUserTrait {
+        authenticate as authenticateTrait;
         doAuthentication as doAuthenticationTrait;
         recoverPassword as recoverPasswordTrait;
+        register as registerTrait;
         sendPasswordMail as sendPasswordMailTrait;
     }
     use HasApiTokensTrait;
+    use HasMetadata;
     use EntityTrait;
 
     /**
@@ -37,6 +42,20 @@ trait UserTrait
      * @var string|null
      */
     private $recoveredPassword = null;
+
+    /**
+     * The code in the link to confirm the e-mail address, only until it is sent. The database has its hash.
+     *
+     * @var string|null
+     */
+    private $emailValidationLinkCode = null;
+
+    /**
+     * An address that somebody else, such as Google, checked already.
+     *
+     * @var string|null
+     */
+    private $trustedEmail = null;
 
     /**
      * What the texts of the e-mails can use. To add more in the application:
@@ -63,6 +82,8 @@ trait UserTrait
             'reset.minutes' => static fn () => (string) ceil(
                 (int) ConfigHelper::get('password_recovery.expires', ResetToken::EXPIRES) / 60
             ),
+            'verify.url' => static fn ($user) => $user->getEmailValidationUrl(),
+            'verify.hours' => static fn () => (string) ceil(EmailVerification::expires() / 3600),
             'site.name' => static fn () => config('app.name'),
             'site.url' => static fn () => config('app.url'),
         ];
@@ -125,8 +146,105 @@ trait UserTrait
         return $this->identifier;
     }
 
+    /**
+     * With the key "email_verification" in config/hello.php, the user also gets a link to confirm the address.
+     *
+     * @return $this
+     */
+    public function register()
+    {
+        $verify = EmailVerification::isEnabled() && !EmailVerification::isSameEmail($this->trustedEmail, $this->email);
+        if ($verify) {
+            EmailVerification::start($this);
+        } elseif ($this->getManager()->hasField(MetadataColumn::COLUMN)) {
+            EmailVerification::markValidated($this);
+        }
+        $this->registerTrait();
+        if ($verify) {
+            EmailVerification::send($this);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @param array $incomingRequest
+     * @return bool|null
+     */
+    public function authenticate($incomingRequest = [])
+    {
+        EmailVerification::takeRefusedUser();
+        $authenticated = $this->authenticateTrait($incomingRequest);
+        $refused = $authenticated ? null : EmailVerification::takeRefusedUser();
+        if ($refused) {
+            // The password is right, so the form can say why, and a trusted address needs no link
+            $this->writeData($refused->toArray());
+            $this->doAuthentication();
+        }
+
+        return $this->authenticated();
+    }
+
+    public function hasValidatedEmail(): bool
+    {
+        return false !== $this->metadata->get(EmailVerification::VALIDATED);
+    }
+
+    /**
+     * For a message or a limit of the application, with the mode "reminder".
+     */
+    public function needsEmailValidation(): bool
+    {
+        return EmailVerification::isEnabled() && !$this->hasValidatedEmail();
+    }
+
+    /**
+     * With the mode "required", the user cannot sign in before the address is confirmed.
+     */
+    public function isBlockedByEmailValidation(): bool
+    {
+        return EmailVerification::isRequired() && $this->getPrimaryKey() && !$this->hasValidatedEmail();
+    }
+
+    /**
+     * If this is the address of the user, there is nothing to confirm.
+     *
+     * @param string|null $email An address that was checked already, such as by Google
+     */
+    public function trustEmail(?string $email): void
+    {
+        $this->trustedEmail = $email;
+    }
+
+    /**
+     * @internal
+     */
+    public function setEmailValidationLinkCode(string $code): void
+    {
+        $this->emailValidationLinkCode = $code;
+    }
+
+    /**
+     * It is there only while the e-mail is sent, because the code is not stored.
+     */
+    public function getEmailValidationUrl(): string
+    {
+        return null === $this->emailValidationLinkCode
+            ? ''
+            : EmailVerification::url($this, $this->emailValidationLinkCode);
+    }
+
+    /**
+     * It does nothing if the user still has to confirm the e-mail address. See isBlockedByEmailValidation().
+     */
     public function doAuthentication()
     {
+        if (EmailVerification::isSameEmail($this->trustedEmail, $this->email) && !$this->hasValidatedEmail()) {
+            EmailVerification::markValidated($this);
+        }
+        if ($this->isBlockedByEmailValidation()) {
+            return;
+        }
         $this->initAccessToken();
         $this->doAuthenticationTrait();
     }

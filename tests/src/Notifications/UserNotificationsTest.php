@@ -33,6 +33,7 @@ class UserNotificationsTest extends AbstractTest
             'resetPassword' => true,
             'accountPasswordChanged' => false,
             'accountCreated' => false,
+            'verifyEmail' => true,
         ], $active);
     }
 

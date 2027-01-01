@@ -47,7 +47,12 @@ trait LoginFormTrait
         $model = $this->getModel();
         $request = ['email' => $email->getValue(), 'password' => $password->getValue()];
         if (!$model->authenticate($request)) {
-            $email->addError($this->getModelMessage('login.error'));
+            $blocked = method_exists($model, 'isBlockedByEmailValidation') && $model->isBlockedByEmailValidation();
+            $email->addError(
+                $blocked
+                    ? translator()->trans('hello-email.messages.needed')
+                    : $this->getModelMessage('login.error')
+            );
             return;
         }
     }

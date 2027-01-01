@@ -2,13 +2,16 @@
 
 namespace ByTIC\Hello;
 
+use ByTIC\Hello\EmailVerification\EmailVerification;
 use ByTIC\Hello\Notifications\UserNotifications;
 use ByTIC\Hello\Oauth\Routes\RouteRegistrar;
 use ByTIC\Hello\Oauth\ServiceProvider\Traits\AuthorizationServerTrait;
 use ByTIC\Hello\Oauth\ServiceProvider\Traits\RepositoriesTrait;
+use ByTIC\Hello\Utility\ModelsHelper;
 use League\OAuth2\Server\AuthorizationServer;
 use Nip\Container\ServiceProviders\Providers\AbstractSignatureServiceProvider;
 use Nip\Container\ServiceProviders\Providers\BootableServiceProviderInterface;
+use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 
 /**
  * Class HelloServiceProvider
@@ -51,6 +54,17 @@ class HelloServiceProvider extends AbstractSignatureServiceProvider implements B
         $this->registerResources();
         $this->registerMigrations();
         UserNotifications::register();
+        if (EmailVerification::isEnabled()) {
+            EmailVerification::watch(ModelsHelper::users());
+            if ($this->getContainer()->has('events')) {
+                // After the check of the password
+                $this->getContainer()->get('events')->addListener(
+                    CheckPassportEvent::class,
+                    static fn (CheckPassportEvent $event) => EmailVerification::checkPassport($event),
+                    -512
+                );
+            }
+        }
     }
 
     protected function registerMigrations()

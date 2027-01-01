@@ -8,6 +8,7 @@ use ByTIC\Hello\Notifications\Users\AccountCreatedNotification;
 use ByTIC\Hello\Notifications\Users\PasswordChangedNotification;
 use ByTIC\Hello\Notifications\Users\RecoverPasswordNotification;
 use ByTIC\Hello\Notifications\Users\ResetPasswordNotification;
+use ByTIC\Hello\Notifications\Users\VerifyEmailNotification;
 use ByTIC\Hello\Utility\ConfigHelper;
 use ByTIC\NotifierBuilder\NotifierBuilder;
 use Nip\Container\Container;
@@ -30,12 +31,16 @@ final class UserNotifications
     /** Off until an admin turns it on */
     public const ACCOUNT_CREATED = 'accountCreated';
 
+    /** A link to confirm the e-mail address */
+    public const VERIFY_EMAIL = 'verifyEmail';
+
     /** The class that sends each topic */
     private const CLASSES = [
         self::RECOVER_PASSWORD => RecoverPasswordNotification::class,
         self::RESET_PASSWORD => ResetPasswordNotification::class,
         self::PASSWORD_CHANGED => PasswordChangedNotification::class,
         self::ACCOUNT_CREATED => AccountCreatedNotification::class,
+        self::VERIFY_EMAIL => VerifyEmailNotification::class,
     ];
 
     private const OPTIONAL = [self::PASSWORD_CHANGED, self::ACCOUNT_CREATED];
@@ -89,6 +94,18 @@ final class UserNotifications
         }
 
         return $sent;
+    }
+
+    /**
+     * Sends an e-mail that the user can ask for again. If it was not sent, the reason is in the log.
+     */
+    public static function attempt($user, string $trigger): void
+    {
+        try {
+            self::deliver($user, $trigger);
+        } catch (\Throwable $error) {
+            self::log($trigger, $error);
+        }
     }
 
     /**

@@ -38,6 +38,7 @@ trait OAuthControllerTrait
         $user->first_name = $userProfile->firstName;
         $user->last_name = $userProfile->lastName;
         $user->email = $userProfile->email;
+        $this->trustProviderEmail($user, $userProfile);
 
         $this->payload()->set('headerTitle', ModelLocator::get('users')->getLabel('o_auth_link.title'));
 
@@ -51,6 +52,7 @@ trait OAuthControllerTrait
 
                 $this->doSuccessRedirect($userAction);
             }
+            $this->redirectToVerifyEmail($form->getModel());
             $this->forms[$userAction] = $form;
         }
 
@@ -116,7 +118,21 @@ trait OAuthControllerTrait
             );
         }
 
+        $this->trustProviderEmail($userExist, $userProfile);
         $userExist->doAuthentication();
+        $this->redirectToVerifyEmail($userExist);
         $this->doSuccessRedirect();
+    }
+
+    /**
+     * Some providers give the address that they checked, and others only say that they did.
+     */
+    private function trustProviderEmail($user, $userProfile): void
+    {
+        $verified = $userProfile->emailVerified ?? null;
+        $email = true === $verified ? $userProfile->email : $verified;
+        if (method_exists($user, 'trustEmail') && is_string($email)) {
+            $user->trustEmail($email);
+        }
     }
 }

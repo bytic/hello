@@ -27,6 +27,7 @@ code of its own, in the layout of [bytic/mail-templates](https://github.com/byti
 | `resetPassword` | `ResetPasswordNotification` | the user forgot the password and gets a link to choose one (method `link`) | on |
 | `accountPasswordChanged` | `PasswordChangedNotification` | the user changed the password | off |
 | `accountCreated` | `AccountCreatedNotification` | the user made an account | off |
+| `verifyEmail` | `VerifyEmailNotification` | the user has to confirm the address (see [below](#confirm-the-e-mail-address)) | on |
 
 ```sh
 composer require bytic/notifier-builder:^2.2
@@ -36,7 +37,7 @@ The model of the users has `UserTrait`, and `HelloServiceProvider` is among the 
 for this. It uses those of notifier-builder:
 
 - **With the tables**, each e-mail is a topic in `notifications-topics`, linked to its class. An admin edits its text and
-  turns it on or off. notifier-builder creates a missing topic when its e-mail is first needed. To have all four from the
+  turns it on or off. notifier-builder creates a missing topic when its e-mail is first needed. To have them all from the
   start, run `php vendor/bin/bytic notifier-builder:topics:sync`. Neither changes a text that is there already.
 - **Without them**, the e-mails have the generic texts of the translations, in the language of the visitor.
 
@@ -68,6 +69,48 @@ a new one. In `config/hello.php`:
 The link works once and until it expires. Nothing about it is stored. For a form of the application, use
 `ResetPasswordFormTrait` in it and override `newResetPasswordForm()` in the controller.
 
+### Confirm the e-mail address
+
+It is off until `config/hello.php` turns it on:
+
+```php
+'email_verification' => ['mode' => 'required'],
+```
+
+- `required`: the user cannot sign in before opening the link that was sent to the address.
+- `reminder`: the user can sign in, and the application checks `$user->needsEmailValidation()` to show a message or to
+  close some pages.
+
+1. Run the migrations. One of them finds the table of the users through their repository and its connection, and adds the
+   JSON column `metadata` if there is none. The users who are there already have nothing to confirm. If the migration of
+   the application creates the users later than that, call `MetadataColumn::create()` at the end of it.
+2. Set `app.url` in `config/app.php`, and install notifier-builder as above.
+3. Add the page, and its route with the name `frontend.verify_email` (or the one in `email_verification.route`):
+
+   ```php
+   class VerifyEmailController extends AbstractAuthenticationController
+   {
+       use VerifyEmailControllerTrait;
+   }
+   ```
+
+The user gets the link at registration (`$user->register()`) and after each change of the address. It works once, for 24
+hours (`expires`), and the page sends another one on request, at most one a minute (`resend_after`). Nobody has to confirm
+an address that Google or another provider checked, or after using the link to reset the password.
+
+`required` is for every sign-in with a password through bytic/auth, also on a page of the application. There it looks like
+a wrong password, unless the page checks `$user->isBlockedByEmailValidation()`. Who is signed in already stays so.
+
+`UserTrait` has the trait `HasMetadata`, so `$user->metadata` is an object for any value, which `$user->update()` saves:
+
+```php
+$user->metadata->get('emailValidated');  // false until the user confirms
+$user->metadata->get('emailValidationCode'); // when the last link expires and the hash of its code, or null
+$user->metadata->set('newsletter', true);
+```
+
+A cast that the application has for its own column `metadata` stays.
+
 ### Change the e-mails
 
 - **The texts, and which ones are sent**: in the administration pages of notifier-builder, at
@@ -87,8 +130,9 @@ The link works once and until it expires. Nothing about it is stored. For a form
   'topics' => ['users' => ['accountCreated' => ['user' => ['active' => true]]]],
   ```
 
-- **The values in the texts**: `{{user.name}}`, `{{user.email}}`, `{{site.name}}`, `{{site.url}}`, `{{reset.url}}` and
-  `{{reset.minutes}}`, and `{{user.password}}` only in `recoverPassword`. Add others in the model:
+- **The values in the texts**: `{{user.name}}`, `{{user.email}}`, `{{site.name}}`, `{{site.url}}`, `{{reset.url}}`,
+  `{{reset.minutes}}`, `{{verify.hours}}`, `{{verify.url}}` only in `verifyEmail` and `{{user.password}}` only in
+  `recoverPassword`. Add others in the model:
 
   ```php
   public static function notificationMergeFields(): array
