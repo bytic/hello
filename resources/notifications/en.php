@@ -18,13 +18,13 @@ return [
             . '<p>The link works once, for {{reset.minutes}} minutes.</p>'
             . '<p>If it was not you, ignore this e-mail. Your password stays the same.</p>',
     ],
-    'passwordChanged' => [
+    'accountPasswordChanged' => [
         'subject' => 'Your password was changed',
         'content' => '<p>Hello {{user.name}},</p>'
             . '<p>The password of your account {{user.email}} was changed.</p>'
             . '<p>If it was not you, reset your password now and contact us.</p>',
     ],
-    'registered' => [
+    'accountCreated' => [
         'subject' => 'Welcome, {{user.name}}',
         'content' => '<p>Hello {{user.name}},</p>'
             . '<p>Your account is ready. Sign in with the e-mail address {{user.email}}.</p>',

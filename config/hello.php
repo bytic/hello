@@ -36,14 +36,12 @@ return [
     | E-mails to users.
     |--------------------------------------------------------------------------
     |
-    | They need bytic/notifier-builder. The first texts are in the language
-    | "locale", or in that of the application if it is null. Change them in
-    | config/notifier-builder.php or in the administration.
+    | They need bytic/notifier-builder. The migrations put them in the database,
+    | and an admin edits them and turns them on or off. The first texts are in
+    | the language "locale", or in that of the application if it is null.
     |
     */
     'notifications' => [
-        'registered' => false,
-        'passwordChanged' => false,
         'locale' => null,
     ],
 

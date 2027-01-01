@@ -38,6 +38,18 @@ class Client extends \Nip\Records\Record implements ClientEntityInterface
         }
     }
 
+    /**
+     * The ORM writes a value that is not set as an empty text, which a strict MySQL refuses in this column.
+     */
+    public function insert()
+    {
+        if ($this->getAttribute('is_confidential') === null) {
+            $this->setAttribute('is_confidential', 1);
+        }
+
+        return parent::insert();
+    }
+
     public function isConfidential(): bool
     {
         return (bool) ($this->getAttribute('is_confidential') ?? true);

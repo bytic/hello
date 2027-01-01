@@ -18,13 +18,13 @@ return [
             . '<p>Linkul poate fi folosit o singură dată și expiră în {{reset.minutes}} de minute.</p>'
             . '<p>Dacă nu ai fost tu, ignoră acest e-mail. Parola ta rămâne aceeași.</p>',
     ],
-    'passwordChanged' => [
+    'accountPasswordChanged' => [
         'subject' => 'Parola ta a fost schimbată',
         'content' => '<p>Bună, {{user.name}},</p>'
             . '<p>Parola contului {{user.email}} a fost schimbată.</p>'
             . '<p>Dacă nu ai fost tu, resetează parola acum și contactează-ne.</p>',
     ],
-    'registered' => [
+    'accountCreated' => [
         'subject' => 'Bine ai venit, {{user.name}}',
         'content' => '<p>Bună, {{user.name}},</p>'
             . '<p>Contul tău este gata. Te poți autentifica cu adresa de e-mail {{user.email}}.</p>',

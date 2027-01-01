@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace ByTIC\Hello\Notifications;
 
-use ByTIC\Hello\Passwords\PasswordRecovery;
 use ByTIC\Hello\Utility\ConfigHelper;
 use ByTIC\Hello\Utility\PathHelper;
 use ByTIC\NotifierBuilder\NotifierBuilder;
+use ByTIC\NotifierBuilder\Topics\Actions\SyncTopics;
+use ByTIC\NotifierBuilder\Utility\PackageConfig;
 use Nip\Container\Container;
 use Psr\Log\LoggerInterface;
 
@@ -22,13 +23,13 @@ final class UserNotifications
     /** A link to choose a new password */
     public const RESET_PASSWORD = 'resetPassword';
 
-    /** Only if the application turns it on */
-    public const PASSWORD_CHANGED = 'passwordChanged';
+    /** Off until an admin turns it on */
+    public const PASSWORD_CHANGED = 'accountPasswordChanged';
 
-    /** Only if the application turns it on */
-    public const REGISTERED = 'registered';
+    /** Off until an admin turns it on */
+    public const ACCOUNT_CREATED = 'accountCreated';
 
-    private const OPTIONAL = [self::PASSWORD_CHANGED, self::REGISTERED];
+    private const OPTIONAL = [self::PASSWORD_CHANGED, self::ACCOUNT_CREATED];
 
     public static function available(): bool
     {
@@ -43,22 +44,32 @@ final class UserNotifications
     }
 
     /**
-     * The first texts. The application changes them in config/notifier-builder.php or in the administration.
+     * Puts the e-mails in the database, where an admin edits them. What is there already stays.
+     *
+     * @return string[] What was created
+     */
+    public static function createInDatabase(): array
+    {
+        if (!self::available()) {
+            return [];
+        }
+        self::register();
+        // With the changes of the application
+        $users = array_intersect_key(PackageConfig::topics()['users'] ?? [], self::topics()['users']);
+
+        return SyncTopics::from(['users' => $users])->handle();
+    }
+
+    /**
+     * The first texts. The application changes them in config/notifier-builder.php, and an admin in the administration.
      *
      * @return array<string, array<string, mixed>>
      */
     public static function topics(): array
     {
-        $texts = self::texts();
-        $triggers = [PasswordRecovery::usesLink() ? self::RESET_PASSWORD : self::RECOVER_PASSWORD];
-        foreach (self::OPTIONAL as $trigger) {
-            if (self::isOn($trigger)) {
-                $triggers[] = $trigger;
-            }
-        }
         $topics = [];
-        foreach ($triggers as $trigger) {
-            $topics[$trigger] = ['user' => $texts[$trigger]];
+        foreach (self::texts() as $trigger => $text) {
+            $topics[$trigger] = ['user' => $text + ['active' => !in_array($trigger, self::OPTIONAL, true)]];
         }
 
         return ['users' => $topics];
@@ -89,7 +100,7 @@ final class UserNotifications
      */
     public static function notify($user, string $trigger): void
     {
-        if (!self::isOn($trigger) || !self::available()) {
+        if (!self::available()) {
             return;
         }
         try {
@@ -97,11 +108,6 @@ final class UserNotifications
         } catch (\Throwable $error) {
             self::log($trigger, $error);
         }
-    }
-
-    private static function isOn(string $trigger): bool
-    {
-        return (bool) ConfigHelper::get('notifications.' . $trigger, false);
     }
 
     /**

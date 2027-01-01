@@ -21,20 +21,28 @@ Auth Module for bytic framework
 With [bytic/notifier-builder](https://github.com/bytic/notifier-builder) 2.2 the application sends these e-mails without
 code of its own, in the layout of [bytic/mail-templates](https://github.com/bytic/mail-templates):
 
-| Trigger | When | On by default |
+| Notification of `users` | When | At first |
 |---|---|---|
-| `recoverPassword` | the user forgot the password and gets a new one | yes, with the method `password` |
-| `resetPassword` | the user forgot the password and gets a link to choose one | yes, with the method `link` |
-| `passwordChanged` | the user changed the password | no |
-| `registered` | the user made an account | no |
+| `recoverPassword` | the user forgot the password and gets a new one (method `password`) | on |
+| `resetPassword` | the user forgot the password and gets a link to choose one (method `link`) | on |
+| `accountPasswordChanged` | the user changed the password | off |
+| `accountCreated` | the user made an account | off |
+
+They are notifications in the database, so an admin edits their texts and turns them on or off.
 
 ```sh
 composer require bytic/notifier-builder:^2.2
 ```
 
-Run the migrations of notifier-builder. The model of the users has `UserTrait`, and `HelloServiceProvider` is among the
-providers. The first e-mail of each kind creates its topic in the database, or
-`vendor/bin/bytic notifier-builder:topics:sync` creates them all.
+The model of the users has `UserTrait`, and `HelloServiceProvider` is among the providers. Then run the migrations, which
+put the four e-mails in the database:
+
+```sh
+php vendor/bin/bytic migrations:migrate
+```
+
+If the migrations of hello ran before the application had notifier-builder, run
+`php vendor/bin/bytic notifier-builder:topics:sync` once. Neither changes a text that is there already.
 
 An application that has the class `User_Email_Recover` keeps sending that one. Delete the class to use the new e-mail.
 
@@ -64,25 +72,21 @@ a new one. In `config/hello.php`:
 The link works once and until it expires. Nothing about it is stored. For a form of the application, use
 `ResetPasswordFormTrait` in it and override `newResetPasswordForm()` in the controller.
 
-### Turn the others on
-
-```php
-'notifications' => ['registered' => true, 'passwordChanged' => true],
-```
-
 ### Change the e-mails
 
-- **The texts**, in the administration pages of notifier-builder, or the first ones in `config/notifier-builder.php`:
+- **The texts, and which ones are sent**: in the administration pages of notifier-builder, at
+  `/admin/notifications-topics`. Its guide has the three controllers to add.
+- **The first texts**, before the migrations run: in `config/notifier-builder.php`.
 
   ```php
   'topics' => [
       'users' => [
-          'registered' => ['user' => ['subject' => 'Welcome to our shop']], // the content stays
+          'accountCreated' => ['user' => ['subject' => 'Welcome to our shop', 'active' => true]], // the content stays
       ],
   ],
   ```
 
-  The first texts are in English or Romanian, by `app.locale.default` or `hello.notifications.locale`.
+  They are in English or Romanian, by `app.locale.default` or `hello.notifications.locale`.
 - **The values in the texts**: `{{user.name}}`, `{{user.email}}`, `{{site.name}}`, `{{site.url}}`, `{{reset.url}}` and
   `{{reset.minutes}}`, and `{{user.password}}` only in `recoverPassword`. Add others in the model:
 
@@ -94,7 +98,7 @@ The link works once and until it expires. Nothing about it is stored. For a form
   ```
 
 - **The layout**, with the logo and the links: `config/mail-templates.php`.
-- **All of it**, such as another channel: a class `App\Notifications\Users\Registered\UsersNotification`, as in the guide of
+- **All of it**, such as another channel: a class `App\Notifications\Users\AccountCreated\UsersNotification`, as in the guide of
   notifier-builder.
 
 If the channel stores the e-mails in the database, such as `emailDb`, the new password or the link is there too. Delete old

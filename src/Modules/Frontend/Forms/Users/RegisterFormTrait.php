@@ -59,7 +59,7 @@ trait RegisterFormTrait
         $this->saveToModel();
 
         $this->getModel()->register();
-        UserNotifications::notify($this->getModel(), UserNotifications::REGISTERED);
+        UserNotifications::notify($this->getModel(), UserNotifications::ACCOUNT_CREATED);
         $this->getModel()->doAuthentication();
     }
 

@@ -12,20 +12,28 @@ use Nip\Config\Config;
 
 class UserNotificationsTest extends AbstractTest
 {
-    public function testAnApplicationWithoutConfigurationHasOnlyTheNewPassword(): void
+    public function testOnlyTheEmailsThatUsersAskForAreOnAtFirst(): void
     {
-        self::assertSame(['recoverPassword'], array_keys(UserNotifications::topics()['users']));
+        $active = array_map(
+            static fn (array $recipients) => $recipients['user']['active'],
+            UserNotifications::topics()['users']
+        );
+
+        self::assertSame([
+            'recoverPassword' => true,
+            'resetPassword' => true,
+            'accountPasswordChanged' => false,
+            'accountCreated' => false,
+        ], $active);
     }
 
-    public function testConfiguration(): void
+    public function testLanguageOfTheConfiguration(): void
     {
-        $this->configure(['password_recovery' => ['method' => 'link'], 'notifications' => [
-            'registered' => true, 'passwordChanged' => true, 'locale' => 'ro_RO',
-        ]]);
-        $topics = UserNotifications::topics()['users'];
-
-        self::assertSame(['resetPassword', 'passwordChanged', 'registered'], array_keys($topics));
-        self::assertSame('Alege o parolă nouă', $topics['resetPassword']['user']['subject']);
+        $this->configure(['notifications' => ['locale' => 'ro_RO']]);
+        self::assertSame(
+            'Alege o parolă nouă',
+            UserNotifications::topics()['users']['resetPassword']['user']['subject']
+        );
     }
 
     public function testUnknownLanguageIsEnglish(): void
@@ -65,16 +73,15 @@ class UserNotificationsTest extends AbstractTest
 
     public function testAnOptionalEmailThatFailsDoesNotStopTheUser(): void
     {
-        $this->configure(['notifications' => ['registered' => true]]);
         $log = tempnam(sys_get_temp_dir(), 'log');
         $before = ini_set('error_log', $log);
         try {
             // There is no database here, so the topic cannot be read
-            UserNotifications::notify(new User(), UserNotifications::REGISTERED);
+            UserNotifications::notify(new User(), UserNotifications::ACCOUNT_CREATED);
         } finally {
             ini_set('error_log', (string) $before);
         }
-        self::assertStringContainsString('"registered" was not sent', (string) file_get_contents($log));
+        self::assertStringContainsString('"accountCreated" was not sent', (string) file_get_contents($log));
         unlink($log);
     }
 
