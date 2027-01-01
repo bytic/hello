@@ -2,6 +2,7 @@
 
 namespace ByTIC\Hello\Modules\AbstractModule\Controllers\Traits;
 
+use ByTIC\Hello\Connect\Display;
 use Nip\Controllers\Traits\AbstractControllerTrait;
 
 /**
@@ -45,6 +46,11 @@ trait HasAuthenticationVariablesTrait
         $variables = [
             'redirect' => $this->getAuthenticationVarRedirect(),
         ];
+
+        $display = Display::from($this->getRequest()->query->all()[Display::PARAM] ?? null);
+        if ($display !== null) {
+            $variables[Display::PARAM] = $display;
+        }
 
         return $variables;
     }

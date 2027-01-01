@@ -16,6 +16,43 @@ Auth Module for bytic framework
 * https://github.com/bshaffer/oauth2-server-php
 * https://github.com/authbucket/oauth2-php
 
+## Login box for other applications
+
+An application can show a login box and a login modal of the hello application in its own pages, if both are on the same root
+domain and share the session.
+
+In the hello application, add a controller for `/connect` and its actions:
+
+```php
+class ConnectController extends AbstractAuthenticationController // uses AbstractAuthenticationControllerTrait
+{
+    use ConnectControllerTrait;
+}
+```
+
+In the pages of the other application:
+
+```html
+<div data-hello-connect data-locale="ro">
+    <template><strong>Keep all your registrations in one place.</strong> Sign in or create an account.</template>
+</div>
+<script src="https://hello.example.com/connect/sdk" async></script>
+```
+
+- The page loads again after the user signs in or out. Listen for `hello:login` and `hello:logout` on the element and call
+  `event.preventDefault()` to do something else.
+- Write the text of the box in the `<template>`, with any HTML. It is shown only to the users that are not signed in. Without
+  a template, the box has a general text from the translations `hello-connect.messages.optional` and `required`.
+- Add `data-required` if the user cannot continue without an account. This only changes the box: **the application must also
+  check the user on its server** and not show or save the form without one.
+- The box has the classes `hello-connect-box` and `hello-connect-text`. Any CSS of the application for them wins.
+- In a page embedded in the site of somebody else the login cannot work, because browsers do not send the session there. An
+  optional box does not show, and a required one has a button that opens the page in a new window.
+- Only the same root domain can show the login pages in an iframe (`ByTIC\Hello\Connect\Display`).
+- Google and Facebook open in a window of their own, because they refuse to be in an iframe.
+- A login page of the application that has its own view for the social buttons must do what `modules/social/oauth-btn.php` does
+  for `connectDisplay`.
+
 ## External OAuth authorization server
 
 `ByTIC\Hello\Oauth\External\Server` supports a public client using the authorization code grant with

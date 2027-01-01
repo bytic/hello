@@ -9,6 +9,7 @@ namespace ByTIC\Hello\Modules\AbstractModule\Controllers\Traits;
 trait AbstractAuthenticationControllerTrait
 {
     use HasAuthenticationVariablesTrait;
+    use HasConnectDisplayTrait;
 
     protected function beforeAction()
     {
@@ -18,6 +19,8 @@ trait AbstractAuthenticationControllerTrait
 
     protected function afterActionViewVariables()
     {
+        // First, because the parent sends the layout to the view
+        $this->prepareConnectPage();
         parent::afterActionViewVariables();
 
         $this->setAuthenticationVariablesInView();
@@ -38,6 +41,10 @@ trait AbstractAuthenticationControllerTrait
      */
     protected function doSuccessRedirect($type = null)
     {
+        if ($this->getConnectDisplay() !== null) {
+            $this->redirectToConnectDone();
+        }
+
         $type = empty($type) ? $this->getName() : $type;
         $this->flashRedirect(
             $this->getModelManager()->getMessage($type . '-success'),

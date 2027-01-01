@@ -57,12 +57,27 @@ trait OAuthControllerTrait
         $this->_setMeta('login');
     }
 
+    /**
+     * The provider sends the user back to an address without our variables, so they are kept in the session.
+     *
+     * @return array
+     */
+    protected function generateAuthenticationVariables()
+    {
+        $variables = parent::generateAuthenticationVariables();
+        if ($this->getRequest()->get('provider')) {
+            return $variables;
+        }
+
+        return Session::get('oauth_variables') ?: $variables;
+    }
 
     protected function tryHybridauthAuthenticate()
     {
         $providerName = $this->getRequest()->get('provider');
         if ($providerName) {
             Session::set('oauth_provider', $providerName);
+            Session::set('oauth_variables', $this->getAuthenticationVariables());
         }
 
         $providerName = Session::get('oauth_provider');
@@ -93,10 +108,10 @@ trait OAuthControllerTrait
             $this->redirect(
                 $this->Url()->assemble(
                     'frontend.o_auth.link',
-                    [
-                        'provider' => $providerName,
-                        'redirect' => $this->getRedirectURL(),
-                    ]
+                    array_merge(
+                        $this->getAuthenticationVariables(),
+                        ['provider' => $providerName, 'redirect' => $this->getRedirectURL()]
+                    )
                 )
             );
         }

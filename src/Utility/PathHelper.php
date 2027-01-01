@@ -8,6 +8,11 @@ namespace ByTIC\Hello\Utility;
  */
 class PathHelper
 {
+    public static function basePath(string $path = ''): string
+    {
+        return dirname(__DIR__, 2) . $path;
+    }
+
     /**
      * @param null $path
      * @return string
