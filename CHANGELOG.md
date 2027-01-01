@@ -1,6 +1,13 @@
 # Changelog
 
-## 2.2.0 - Unreleased
+## 2.2.1 - Unreleased
+
+### Changed
+
+- The default texts of the e-mails to users have a title, and a button instead of a plain link. They go with the new look
+  of bytic/mail-templates 2.2. Texts that are already in the tables of notifier-builder stay as they are.
+
+## 2.2.0 - 2027-01-01
 
 ### Added
 
