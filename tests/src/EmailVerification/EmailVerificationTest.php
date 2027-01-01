@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace ByTIC\Hello\Tests\EmailVerification;
 
+use ByTIC\DataObjects\Casts\Metadata\AsMetadataObject;
 use ByTIC\Hello\EmailVerification\EmailVerification;
-use ByTIC\Hello\EmailVerification\MetadataColumn;
+use ByTIC\Hello\HelloServiceProvider;
 use ByTIC\Hello\Tests\AbstractTest;
 use ByTIC\Hello\Tests\Fixtures\Models\Users\User;
 use ByTIC\Hello\Utility\ConfigHelper;
 use Nip\Config\Config;
+use Nip\Container\Container;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 
 class EmailVerificationTest extends AbstractTest
 {
@@ -130,22 +133,55 @@ class EmailVerificationTest extends AbstractTest
         self::assertTrue($user->hasValidatedEmail());
     }
 
-    #[DataProvider('servers')]
-    public function testServersWithADefaultForJson(string $version, bool $expected): void
+    /**
+     * The application can have a cast of its own for the column.
+     */
+    #[DataProvider('casts')]
+    public function testACastOfTheApplication(string $cast): void
     {
-        self::assertSame($expected, MetadataColumn::hasJsonDefault($version));
+        $user = new User();
+        $user->addCast('metadata', $cast);
+        $user->writeData(['id' => 7, 'email' => 'jane@example.com', 'metadata' => '{"other":1,"emailValidated":false}']);
+
+        self::assertFalse($user->hasValidatedEmail());
+        EmailVerification::markValidated($user);
+        self::assertTrue($user->hasValidatedEmail());
+        self::assertEquals(
+            ['other' => 1, 'emailValidated' => true, 'emailValidationCode' => null],
+            json_decode($user->getAttributes()['metadata'], true)
+        );
+
+        $empty = new User();
+        $empty->addCast('metadata', $cast);
+        self::assertTrue($empty->hasValidatedEmail());
+        EmailVerification::markValidated($empty);
+        self::assertTrue($empty->hasValidatedEmail());
     }
 
-    public static function servers(): array
+    public static function casts(): array
     {
-        return [
-            ['5.7.44-log', false],
-            ['8.0.12', false],
-            ['8.0.36-0ubuntu0.22.04.1', true],
-            ['10.1.48-MariaDB', false],
-            ['11.4.2-MariaDB-log', true],
-            ['5.5.5-10.6.12-MariaDB', true],
-        ];
+        return [['array'], ['json'], ['object'], ['string'], [AsMetadataObject::class . ':json']];
+    }
+
+    /**
+     * Without the service "events", bytic/auth signs users in with a dispatcher of its own.
+     */
+    public function testTheSignInIsCheckedWithoutTheServiceEvents(): void
+    {
+        $own = new EventDispatcher();
+        $auth = \Mockery::mock();
+        $auth->shouldReceive('eventDispatcher')->andReturn($own);
+        $container = new Container();
+        $container->set('auth', $auth);
+        $provider = new HelloServiceProvider();
+        $provider->setContainer($container);
+        $dispatcher = new \ReflectionMethod($provider, 'authEventDispatcher');
+
+        self::assertSame($own, $dispatcher->invoke($provider));
+
+        $events = new EventDispatcher();
+        $container->set('events', $events);
+        self::assertSame($events, $dispatcher->invoke($provider));
     }
 
     private function user(array $data): User

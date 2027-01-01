@@ -36,8 +36,11 @@ trait VerifyEmailControllerTrait
             }
             // Only with the button, because some mailboxes open the links of every e-mail
             if ($isPost) {
-                EmailVerification::markValidated($user);
-                $user->update();
+                if (!EmailVerification::confirm($user)) {
+                    $this->flashVerifyEmail('invalid', 'error');
+
+                    return;
+                }
                 $this->flashRedirect(
                     translator()->trans('hello-email.messages.confirmed'),
                     $this->Url()->assemble('frontend.login'),

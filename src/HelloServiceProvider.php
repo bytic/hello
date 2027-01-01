@@ -56,15 +56,25 @@ class HelloServiceProvider extends AbstractSignatureServiceProvider implements B
         UserNotifications::register();
         if (EmailVerification::isEnabled()) {
             EmailVerification::watch(ModelsHelper::users());
-            if ($this->getContainer()->has('events')) {
-                // After the check of the password
-                $this->getContainer()->get('events')->addListener(
-                    CheckPassportEvent::class,
-                    static fn (CheckPassportEvent $event) => EmailVerification::checkPassport($event),
-                    -512
-                );
-            }
+            // After the check of the password
+            $this->authEventDispatcher()->addListener(
+                CheckPassportEvent::class,
+                static fn (CheckPassportEvent $event) => EmailVerification::checkPassport($event),
+                -512
+            );
         }
+    }
+
+    /**
+     * Without the service "events", bytic/auth has a dispatcher of its own.
+     *
+     * @return \Symfony\Component\EventDispatcher\EventDispatcherInterface
+     */
+    protected function authEventDispatcher()
+    {
+        $container = $this->getContainer();
+
+        return $container->has('events') ? $container->get('events') : $container->get('auth')->eventDispatcher();
     }
 
     protected function registerMigrations()

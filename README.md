@@ -82,8 +82,8 @@ It is off until `config/hello.php` turns it on:
   close some pages.
 
 1. Run the migrations. One of them finds the table of the users through their repository and its connection, and adds the
-   JSON column `metadata` if there is none. The users who are there already have nothing to confirm. If the migration of
-   the application creates the users later than that, call `MetadataColumn::create()` at the end of it.
+   JSON column `metadata` if there is none. It is empty at first, and a user without values has nothing to confirm. If the
+   migration of the application creates the users later than that, call `MetadataColumn::create()` at the end of it.
 2. Set `app.url` in `config/app.php`, and install notifier-builder as above.
 3. Add the page, and its route with the name `frontend.verify_email` (or the one in `email_verification.route`):
 
@@ -104,7 +104,7 @@ a wrong password, unless the page checks `$user->isBlockedByEmailValidation()`. 
 `UserTrait` has the trait `HasMetadata`, so `$user->metadata` is an object for any value, which `$user->update()` saves:
 
 ```php
-$user->metadata->get('emailValidated');  // false until the user confirms
+$user->metadata->get('emailValidated');  // false until the user confirms, then true, or null if nobody asked
 $user->metadata->get('emailValidationCode'); // when the last link expires and the hash of its code, or null
 $user->metadata->set('newsletter', true);
 ```

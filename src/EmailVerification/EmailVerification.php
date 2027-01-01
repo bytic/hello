@@ -66,14 +66,28 @@ final class EmailVerification
     public static function start($user): void
     {
         self::checkSetup($user);
-        $user->metadata->set(self::VALIDATED, false);
+        UserMetadata::write($user, self::VALIDATED, false);
         self::newCode($user);
     }
 
+    /**
+     * The caller saves the user. For a user who followed a link, see confirm().
+     */
     public static function markValidated($user): void
     {
-        $user->metadata->set(self::VALIDATED, true);
-        $user->metadata->set(self::CODE, null);
+        UserMetadata::write($user, self::VALIDATED, true);
+        UserMetadata::write($user, self::CODE, null);
+    }
+
+    /**
+     * Saves that the address is right, in one step and only if the address and the link did not change since the user was
+     * loaded. So a link works once, and never for an address that was changed meanwhile.
+     */
+    public static function confirm($user): bool
+    {
+        self::markValidated($user);
+
+        return UserMetadata::saveIfUnchanged($user);
     }
 
     /**
@@ -100,8 +114,9 @@ final class EmailVerification
         }
         self::checkSetup($user);
         self::newCode($user);
-        $user->update();
-        self::send($user);
+        if (UserMetadata::saveIfUnchanged($user)) {
+            self::send($user);
+        }
     }
 
     /**
@@ -119,7 +134,7 @@ final class EmailVerification
         if (!$user || (string) $user->id !== $parts[1] || $user->hasValidatedEmail() || self::expiresAt($user) < time()) {
             return null;
         }
-        $hash = explode('.', (string) $user->metadata->get(self::CODE), 2)[1] ?? '';
+        $hash = explode('.', (string) UserMetadata::read($user, self::CODE), 2)[1] ?? '';
 
         return hash_equals($hash, self::hash($user, $parts[2])) ? $user : null;
     }
@@ -146,8 +161,14 @@ final class EmailVerification
         $changed = new \WeakMap();
         $users::updating(static function (Event $event) use ($changed): void {
             $user = $event->getRecord();
-            $before = (string) ($user->getOriginalData()['email'] ?? '');
-            if ('' === $before || self::isSameEmail($before, $user->email) || !method_exists($user, 'hasValidatedEmail')) {
+            $original = $user->getOriginalData();
+            if (
+                // Not loaded from the database, so there is nothing to compare. An empty address is there, as null or ''.
+                !array_key_exists('email', $original)
+                || '' === trim((string) $user->email)
+                || self::isSameEmail($original['email'], $user->email)
+                || !method_exists($user, 'hasValidatedEmail')
+            ) {
                 return;
             }
             self::start($user);
@@ -199,7 +220,7 @@ final class EmailVerification
     private static function newCode($user): void
     {
         $code = bin2hex(random_bytes(32));
-        $user->metadata->set(self::CODE, (time() + self::expires()) . '.' . self::hash($user, $code));
+        UserMetadata::write($user, self::CODE, (time() + self::expires()) . '.' . self::hash($user, $code));
         $user->setEmailValidationLinkCode($code);
     }
 
@@ -213,7 +234,7 @@ final class EmailVerification
 
     private static function expiresAt($user): int
     {
-        return (int) explode('.', (string) $user->metadata->get(self::CODE))[0];
+        return (int) explode('.', (string) UserMetadata::read($user, self::CODE))[0];
     }
 
     /**

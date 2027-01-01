@@ -4,7 +4,7 @@ namespace ByTIC\Hello\Models\Users\Traits;
 
 use ByTIC\Auth\Models\Users\Traits\AbstractUserTrait;
 use ByTIC\Hello\EmailVerification\EmailVerification;
-use ByTIC\Hello\EmailVerification\MetadataColumn;
+use ByTIC\Hello\EmailVerification\UserMetadata;
 use ByTIC\Hello\Models\Clients\PersonalAccess\ClientsManager;
 use ByTIC\Hello\Models\Traits\HasApiTokensTrait;
 use ByTIC\Hello\Models\Users\Resolvers\UsersResolvers;
@@ -156,8 +156,6 @@ trait UserTrait
         $verify = EmailVerification::isEnabled() && !EmailVerification::isSameEmail($this->trustedEmail, $this->email);
         if ($verify) {
             EmailVerification::start($this);
-        } elseif ($this->getManager()->hasField(MetadataColumn::COLUMN)) {
-            EmailVerification::markValidated($this);
         }
         $this->registerTrait();
         if ($verify) {
@@ -187,7 +185,7 @@ trait UserTrait
 
     public function hasValidatedEmail(): bool
     {
-        return false !== $this->metadata->get(EmailVerification::VALIDATED);
+        return false !== UserMetadata::read($this, EmailVerification::VALIDATED);
     }
 
     /**
